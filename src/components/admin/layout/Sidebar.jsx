@@ -14,6 +14,7 @@ export default function Sidebar({ user, activeTab, onNavigate, collapsed, mobile
     { seccion: 'Panel principal' },
     visible('analytics') && { id: 'analytics', label: 'Reportes y SLA', icon: 'chart' },
     visible('pqrsf') && { id: 'pqrsf', label: 'Gestión de PQRSF', icon: 'file', badge: contadores?.pendientes || null },
+    visible('reintegros') && { id: 'reintegros', label: 'Reintegros', icon: 'cash', badge: contadores?.reintegros || null },
     visible('auditoria') && { id: 'auditoria', label: 'Auditoría', icon: 'shield' },
     { seccion: 'Administración' },
     visible('configuracion') && { id: 'configuracion', label: 'Configuración', icon: 'sliders' },
@@ -59,6 +60,14 @@ export default function Sidebar({ user, activeTab, onNavigate, collapsed, mobile
             <span className="tail-nav-item-content">
               <Icon name="globe" size={22} />
               <span className="tail-nav-label">Formulario paciente</span>
+            </span>
+            <Icon name="external" size={14} className="tail-nav-external" />
+          </a>
+
+          <a href="/reintegros" target="_blank" rel="noopener noreferrer" className="tail-nav-item" title={collapsed ? 'Formulario reintegros' : undefined}>
+            <span className="tail-nav-item-content">
+              <Icon name="globe" size={22} />
+              <span className="tail-nav-label">Formulario reintegros</span>
             </span>
             <Icon name="external" size={14} className="tail-nav-external" />
           </a>

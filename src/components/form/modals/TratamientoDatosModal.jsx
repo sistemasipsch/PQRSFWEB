@@ -5,7 +5,11 @@ import { SECCIONES_POLITICA, TEXTO_ACEPTACION } from '../../../constants/politic
  * Autorización de tratamiento de datos personales. Sin aceptarla no se puede diligenciar el formulario.
  * `soloLectura`: para volver a consultar la política después de haberla aceptado.
  */
-export default function TratamientoDatosModal({ aceptado, onAceptar, onRechazar, onCerrar, soloLectura = false }) {
+export default function TratamientoDatosModal({
+  aceptado, onAceptar, onRechazar, onCerrar, soloLectura = false,
+  secciones = SECCIONES_POLITICA, textoAceptacion = TEXTO_ACEPTACION,
+  subtitulo = 'Lea la política antes de diligenciar el formulario.'
+}) {
   const [marcado, setMarcado] = useState(aceptado);
   const tarjeta = useRef(null);
 
@@ -29,12 +33,12 @@ export default function TratamientoDatosModal({ aceptado, onAceptar, onRechazar,
         <header className="datos-header">
           <div>
             <h2 id="datos-titulo">Autorización de tratamiento de datos personales</h2>
-            <p>Lea la política antes de diligenciar el formulario.</p>
+            <p>{subtitulo}</p>
           </div>
         </header>
 
         <div className="datos-cuerpo">
-          {SECCIONES_POLITICA.map((s) => (
+          {secciones.map((s) => (
             <section key={s.titulo} className="datos-seccion">
               <h3>{s.titulo}</h3>
               <p>{s.texto}</p>
@@ -51,7 +55,7 @@ export default function TratamientoDatosModal({ aceptado, onAceptar, onRechazar,
             <>
               <label className={`datos-check ${marcado ? 'on' : ''}`}>
                 <input type="checkbox" checked={marcado} onChange={(e) => setMarcado(e.target.checked)} />
-                <span>{TEXTO_ACEPTACION}</span>
+                <span>{textoAceptacion}</span>
               </label>
               <div className="datos-acciones">
                 <button type="button" className="btn-admin-header" onClick={onRechazar}>No acepto</button>

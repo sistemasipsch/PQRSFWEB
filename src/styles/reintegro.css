@@ -1,0 +1,212 @@
+/* Formulario público de Solicitud de reintegro.
+   Usa las clases y variables del formulario PQRSF (form.css); aquí solo lo propio del reintegro. */
+
+.reintegro-requisitos {
+  margin: -4px 0 0 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.reintegro-tip { margin-bottom: 20px; }
+.reintegro-desc { margin: -8px 0 18px; }
+
+.field-hint {
+  margin-top: 5px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+/* Tipo de cuenta: Ahorros / Corriente con las tarjetas de selección A/B/C */
+.tipo-cuenta-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.tipo-cuenta-card {
+  padding: 8px 12px;
+  min-height: 40px;
+  gap: 8px;
+}
+
+.tipo-cuenta-card .channel-card-title { font-size: 13.5px; }
+
+/* --- Documentos soporte: una casilla por documento --- */
+.doc-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.doc-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.doc-slot-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.doc-slot-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #2d3748;
+  cursor: pointer;
+}
+
+.doc-slot-opcional {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.doc-slot-drop {
+  display: block;
+  padding: 14px;
+}
+
+.doc-slot-drop .dropzone-label { gap: 3px; font-size: 13px; }
+
+.doc-slot.con-error .doc-slot-drop {
+  border-color: #e53e3e;
+  background-color: #fff5f5;
+}
+
+.doc-slot-file {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 78px;
+  padding: 10px 12px;
+  border: 1px solid var(--input-border);
+  border-left: 3px solid var(--primary-cyan);
+  border-radius: 8px;
+  background: var(--primary-cyan-light);
+}
+
+.doc-slot-thumb {
+  width: 54px;
+  height: 54px;
+  flex-shrink: 0;
+  border: 1px solid var(--input-border);
+  border-radius: 6px;
+  background: #fff;
+  color: #e53e3e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: pointer;
+  padding: 0;
+}
+
+.doc-slot-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+.doc-slot-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.doc-slot-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--brand-navy);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doc-slot-size { font-size: 11.5px; color: var(--text-muted); }
+
+.doc-slot-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+.doc-slot-btn {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--brand-navy);
+  background: #fff;
+  color: var(--brand-navy);
+  cursor: pointer;
+  line-height: 1.3;
+  transition: all 0.2s ease;
+}
+
+.doc-slot-btn:hover { background: var(--brand-navy); color: #fff; }
+.doc-slot-btn.danger { border-color: #e53e3e; color: #e53e3e; font-size: 15px; padding: 2px 9px; }
+.doc-slot-btn.danger:hover { background: #e53e3e; color: #fff; }
+
+/* --- Declaración y casilla «No soy un robot» --- */
+.terminos-box {
+  max-height: 180px;
+  overflow-y: auto;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  border: 1px solid var(--input-border);
+  border-radius: 6px;
+  background: var(--input-bg);
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: #4a5568;
+  text-align: justify;
+}
+
+.terminos-check { margin-bottom: 4px; }
+
+
+
+
+@media (max-width: 768px) {
+  .doc-slot-grid { grid-template-columns: 1fr; }
+  .doc-slot-file { flex-wrap: wrap; }
+  .doc-slot-actions { width: 100%; justify-content: flex-end; }
+}
+
+/* Casilla «No soy un robot» (obligatoria para enviar) */
+.robot-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 14px 20px;
+  min-width: 280px;
+  border: 1.5px solid #D5DEE7;
+  border-radius: 6px;
+  background: var(--input-bg);
+  font-size: 14px;
+  font-weight: 600;
+  color: #2d3748;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.2s ease;
+}
+
+.robot-check input {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  accent-color: var(--primary-cyan);
+  cursor: pointer;
+}
+
+.robot-check.on {
+  border-color: var(--primary-cyan);
+  background: var(--primary-cyan-light);
+}
+
+.robot-check ~ .submit-action-row .btn-submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}

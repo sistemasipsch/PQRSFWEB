@@ -53,6 +53,25 @@ export const api = {
   consultarPorConsecutivo: (consecutivo) =>
     request(`/pqrsf/consulta/${encodeURIComponent(consecutivo)}`, { auth: false, fallbackError: 'No se encontró el radicado ingresado' }),
 
+  radicarReintegro: (formData) =>
+    request('/reintegros', { method: 'POST', body: formData, auth: false, fallbackError: 'Error al radicar la solicitud de reintegro' }),
+
+  // ---------------------------------------------------------------- Reintegros (panel)
+  listarReintegros: ({ estado = 'todos', responsable = 'todos', termino = '', page = 0, size = 15 } = {}) => {
+    const params = new URLSearchParams({ estado, responsable, termino, page, size });
+    return request(`/reintegros?${params}`, { fallbackError: 'Error al cargar las solicitudes de reintegro' });
+  },
+
+  estadisticasReintegros: () => request('/reintegros/stats', { fallbackError: 'Error al cargar el resumen de reintegros' }),
+
+  obtenerDetalleReintegro: (id) => request(`/reintegros/${id}`, { fallbackError: 'Error al cargar la solicitud de reintegro' }),
+
+  cambiarEstadoReintegro: (id, nuevoEstado, observacion) =>
+    request(`/reintegros/${id}/estado`, { method: 'PUT', body: { nuevoEstado, observacion }, fallbackError: 'Error al actualizar el estado' }),
+
+  asignarResponsableReintegro: (id, responsable) =>
+    request(`/reintegros/${id}/responsable`, { method: 'PUT', body: { responsable }, fallbackError: 'Error al asignar responsable' }),
+
   // ---------------------------------------------------------------- Autenticación
   login: (correo, password) =>
     request('/auth/login', { method: 'POST', body: { correo, password }, auth: false, fallbackError: 'Credenciales incorrectas' }),

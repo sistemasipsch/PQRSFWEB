@@ -9,6 +9,8 @@ import UsuariosView from './views/UsuariosView';
 import PerfilView from './views/PerfilView';
 import ConfiguracionView from './views/ConfiguracionView';
 import DetallePqrsfModal from './modals/DetallePqrsfModal';
+import ReintegrosView from './views/ReintegrosView';
+import DetalleReintegroModal from './modals/DetalleReintegroModal';
 import RespuestaCorreoModal from './modals/RespuestaCorreoModal';
 import WhatsappModal from './modals/WhatsappModal';
 import { api, SESSION_EXPIRED_EVENT } from '../../services/api';
@@ -25,6 +27,7 @@ const titulos = () => ({
     titulo: 'Gestión de PQRSF',
     sub: `Semáforo automático · ${Object.values(NIVELES_RIESGO).map((n) => `${n.label.replace('Riesgo ', '')}: ${n.plazo}`).join(' · ')}`
   },
+  reintegros: { titulo: 'Solicitudes de reintegro', sub: 'Radicadas desde el formulario público de reintegros · documentos soporte y cuenta para la transferencia' },
   auditoria: { titulo: 'Auditoría', sub: 'Eventos del día · las fechas anteriores se consultan por día' },
   configuracion: { titulo: 'Configuración', sub: 'Tiempos de respuesta, áreas, cargos y permisos' },
   perfil: { titulo: 'Mi perfil', sub: 'Sus datos de acceso y contraseña' }
@@ -34,6 +37,7 @@ const titulos = () => ({
 export const seccionesPermitidas = (user) => ({
   analytics: puede(user, 'VER_REPORTES'),
   pqrsf: puede(user, 'VER_PQRSF'),
+  reintegros: puede(user, 'VER_REINTEGROS'),
   auditoria: puede(user, 'VER_AUDITORIA'),
   configuracion: esSuperAdmin(user) || puede(user, 'CONFIGURAR_TIEMPOS'),
   usuarios: true, // la puerta del módulo exige credenciales de Super Admin
@@ -61,6 +65,8 @@ export default function AdminDashboard({ user, onUserUpdate, onLogout }) {
   const [, setSlaVersion] = useState(0);
 
   const [detalle, setDetalle] = useState(null);
+  const [detalleReintegro, setDetalleReintegro] = useState(null);
+  const [reintegrosPendientes, setReintegrosPendientes] = useState(null);
   const [respuesta, setRespuesta] = useState(null);
   const [whatsapp, setWhatsapp] = useState(null);
   const [aviso, setAviso] = useState(null);
@@ -114,8 +120,20 @@ export default function AdminDashboard({ user, onUserUpdate, onLogout }) {
     }
   }, []);
 
+  const verReintegros = puede(user, 'VER_REINTEGROS');
+  const cargarStatsReintegros = useCallback(async () => {
+    if (!verReintegros) return;
+    try {
+      const s = await api.estadisticasReintegros();
+      setReintegrosPendientes(s?.pendientes ?? null);
+    } catch {
+      /* no bloquea el panel */
+    }
+  }, [verReintegros]);
+
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { cargarReporte(); cargarStats(); }, [verReportes]);
+  useEffect(() => { cargarStatsReintegros(); }, [cargarStatsReintegros]);
 
   const datosCambiados = useCallback(() => {
     cargarReporte();
@@ -132,7 +150,8 @@ export default function AdminDashboard({ user, onUserUpdate, onLogout }) {
 
   const cambiarBusqueda = (valor) => {
     setBusqueda(valor);
-    if (valor && tab !== 'pqrsf' && permitidas.pqrsf) setActiveTab('pqrsf');
+    // El buscador filtra la bandeja abierta (PQRSF o Reintegros); desde otras secciones lleva a PQRSF
+    if (valor && tab !== 'pqrsf' && tab !== 'reintegros' && permitidas.pqrsf) setActiveTab('pqrsf');
     if (!valor) setResultados(null);
   };
 
@@ -162,7 +181,7 @@ export default function AdminDashboard({ user, onUserUpdate, onLogout }) {
         collapsed={colapsado}
         mobileOpen={menuMovil}
         onCloseMobile={() => setMenuMovil(false)}
-        contadores={{ pendientes }}
+        contadores={{ pendientes, reintegros: reintegrosPendientes }}
         permitidas={permitidas}
       />
 
@@ -247,6 +266,19 @@ export default function AdminDashboard({ user, onUserUpdate, onLogout }) {
             />
           )}
 
+          {tab === 'reintegros' && (
+            <ReintegrosView
+              user={user}
+              termino={busqueda}
+              onBuscando={setBuscando}
+              onResultados={setResultados}
+              onVerDetalle={setDetalleReintegro}
+              onNotificar={notificar}
+              recargarToken={recargarToken}
+              onDatosCambiados={cargarStatsReintegros}
+            />
+          )}
+
           {tab === 'auditoria' && <AuditoriaView />}
           {tab === 'configuracion' && (
             <ConfiguracionView
@@ -269,6 +301,10 @@ export default function AdminDashboard({ user, onUserUpdate, onLogout }) {
           onWhatsapp={(p) => { setDetalle(null); setWhatsapp(p); }}
           onActualizada={() => setRecargarToken((n) => n + 1)}
         />
+      )}
+
+      {detalleReintegro && (
+        <DetalleReintegroModal reintegro={detalleReintegro} user={user} onClose={() => setDetalleReintegro(null)} />
       )}
 
       {respuesta && (

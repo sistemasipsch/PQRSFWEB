@@ -264,3 +264,106 @@ export function imprimirReportePqrsf(p, user) {
 
   imprimirDocumento({ titulo: `PQRSF ${p.consecutivo}`, cuerpo });
 }
+
+// ---------------------------------------------------------------------------
+// Solicitudes de reintegro
+// ---------------------------------------------------------------------------
+const ETIQUETAS_DOC_REINTEGRO = {
+  CEDULA: 'Cédula de ciudadanía',
+  RUT: 'RUT',
+  SOPORTE_PAGO: 'Soporte de pago',
+  PODER: 'Poder',
+  CERTIFICACION_BANCARIA: 'Certificación bancaria'
+};
+
+const cuentaEnmascarada = (c = '') => (c.length > 4 ? `•••• ${c.slice(-4)}` : c);
+
+const seccionesReintegro = (r, { cuentaCompleta }) => {
+  const hayTercero = Boolean(r.terceroNombre || r.terceroNumeroDocumento);
+  return `
+    <section>
+      <h2>Quien realizó el pago</h2>
+      ${kv([
+        ['Nombre', esc(r.pagadorNombre)],
+        r.pagadorRepresentanteLegal && ['Representante legal', esc(r.pagadorRepresentanteLegal)],
+        ['Documento', `${esc(r.pagadorTipoDocumento)} ${esc(r.pagadorNumeroDocumento)}`],
+        ['Correo', esc(r.pagadorCorreo)],
+        ['Teléfono', esc(r.pagadorTelefono || '—')]
+      ])}
+    </section>
+    <section>
+      <h2>Transacción</h2>
+      ${kv([
+        ['Servicio adquirido', esc(r.servicioAdquirido || '—')],
+        ['Número de factura', esc(r.numeroFactura || '—')],
+        ['Fecha de recepción', esc(r.fechaRecepcion || '—')]
+      ])}
+      <div class="box" style="margin-top:6px">${esc(r.motivo)}</div>
+    </section>
+    ${hayTercero ? `
+    <section>
+      <h2>Pago a tercero autorizado</h2>
+      ${kv([
+        ['Nombre', esc(r.terceroNombre || '—')],
+        r.terceroRepresentanteLegal && ['Representante legal', esc(r.terceroRepresentanteLegal)],
+        ['Identificación', `${esc(r.terceroTipoDocumento || '')} ${esc(r.terceroNumeroDocumento || '—')}`]
+      ])}
+    </section>` : ''}
+    <section>
+      <h2>Cuenta para la transferencia</h2>
+      ${kv([
+        ['Titular', esc(r.titularNombre)],
+        ['Identificación', `${esc(r.titularTipoDocumento)} ${esc(r.titularNumeroDocumento)}`],
+        ['Entidad bancaria', esc(r.banco)],
+        ['Cuenta', `${esc(r.tipoCuenta)} ${esc(cuentaCompleta ? r.numeroCuenta : cuentaEnmascarada(r.numeroCuenta))}`]
+      ])}
+    </section>`;
+};
+
+/** Comprobante que el ciudadano imprime al radicar su solicitud de reintegro. */
+export function imprimirComprobanteReintegro(r) {
+  const cuerpo = `
+  <div class="doc comprobante">
+    ${encabezado(`<strong>SIAU</strong>Servicio de Información y<br/>Atención al Usuario`)}
+    <h1>Comprobante de solicitud de reintegro</h1>
+    <p class="sub">IPS Clinical House S.A.S.</p>
+    <div class="radicado">
+      <span>Número de radicado</span>
+      <strong>${esc(r.consecutivo)}</strong>
+      <small>Radicado el ${esc(fechaHora(r.fechaRadicacion))}</small>
+    </div>
+    ${seccionesReintegro(r, { cuentaCompleta: false })}
+    <div class="foot">
+      Conserve este comprobante: el número de radicado le permite hacer seguimiento a su solicitud.<br/>
+      El valor neto de la devolución corresponde al monto pagado, menos la comisión bancaria (3%) y el GMF (4 × 1.000) cuando apliquen.<br/>
+      IPS Clinical House · SIAU · siau@clinicalhouse.co · Datos tratados conforme a la Ley 1581 de 2012.
+    </div>
+  </div>`;
+  imprimirDocumento({ titulo: `Comprobante ${r.consecutivo}`, cuerpo });
+}
+
+/** Reporte completo de una solicitud de reintegro (panel). */
+export function imprimirReporteReintegro(r, user) {
+  const docs = (r.adjuntos || []).map((a) => [ETIQUETAS_DOC_REINTEGRO[a.tipoDocumento] || a.tipoDocumento, esc(a.nombreOriginal)]);
+  const trazas = [...(r.trazas || [])].sort((a, b) => new Date(a.fechaRegistro) - new Date(b.fechaRegistro));
+  const cuerpo = `
+  <div class="doc">
+    ${encabezado(`<strong>${esc(r.consecutivo)}</strong>Solicitud de reintegro<br/>Impreso por ${esc(user?.nombre || '')}`)}
+    <h1>Solicitud de reintegro</h1>
+    <p class="sub">Radicada el ${esc(fechaHora(r.fechaRadicacion))} · Estado: ${esc(estadoLabel(r.estado))} · Responsable: ${esc(r.responsableAsignado || 'Sin asignar')}</p>
+    ${seccionesReintegro(r, { cuentaCompleta: true })}
+    <section>
+      <h2>Documentos soporte (${docs.length})</h2>
+      ${docs.length ? kv(docs) : '<p>Sin documentos.</p>'}
+    </section>
+    <section>
+      <h2>Trazabilidad</h2>
+      <table class="traza">
+        <thead><tr><th>Fecha</th><th>Estado</th><th>Usuario</th><th>Observación</th></tr></thead>
+        <tbody>${trazas.map((t) => `<tr><td>${esc(fechaHora(t.fechaRegistro))}</td><td>${esc(estadoLabel(t.estadoNuevo))}</td><td>${esc(t.usuarioResponsable)}</td><td>${esc(t.observacion || '')}</td></tr>`).join('')}</tbody>
+      </table>
+    </section>
+    <div class="foot">IPS Clinical House · SIAU · Documento con datos personales y financieros: manéjelo de forma confidencial (Ley 1581 de 2012).</div>
+  </div>`;
+  imprimirDocumento({ titulo: `Reintegro ${r.consecutivo}`, cuerpo });
+}

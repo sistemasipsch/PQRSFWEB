@@ -4,6 +4,7 @@ import Field, { Alert } from '../common/Field';
 import Icon from '../common/Icon';
 import { api } from '../../../services/api';
 import { normalizarEstado } from '../../../constants/pqrsf';
+import { firmaEfectiva } from '../../../constants/firma';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -18,6 +19,8 @@ const plantilla = (p) =>
  * La ventana se ajusta al alto de la pantalla (sin barra de desplazamiento): el mensaje ocupa el espacio libre.
  */
 export default function RespuestaCorreoModal({ pqrsf: p, user, onClose, onEnviado }) {
+  // Firma del funcionario que responde (Mi perfil → Firma de correo)
+  const firma = firmaEfectiva(user);
   const destinoInicial = (p.medioRespuesta === 'C' && p.respCorreo) || p.famEmail || p.pacEmail || '';
   const yaSolucionada = normalizarEstado(p.estado) === 'solucionado';
   const [destino, setDestino] = useState(destinoInicial);
@@ -63,58 +66,124 @@ export default function RespuestaCorreoModal({ pqrsf: p, user, onClose, onEnviad
     >
       <form onSubmit={enviar} noValidate className="tail-modal-fit-form">
         <div className="tail-tabs">
-          <button type="button" className={!vista ? 'active' : ''} onClick={() => setVista(false)}>Redactar</button>
-          <button type="button" className={vista ? 'active' : ''} onClick={() => setVista(true)}>Vista previa</button>
+          <button type="button" className={!vista ? 'active' : ''} onClick={() => setVista(false)}>
+            Redactar
+          </button>
+          <button type="button" className={vista ? 'active' : ''} onClick={() => setVista(true)}>
+            Vista previa
+          </button>
         </div>
 
         <div className="tail-modal-body tail-form-grid tail-modal-fit-body">
-          {error && <Alert tipo="error" onClose={() => setError('')}>{error}</Alert>}
+          {error && (
+            <Alert tipo="error" onClose={() => setError('')}>
+              {error}
+            </Alert>
+          )}
 
           {!vista ? (
             <>
               <div className="tail-form-row tail-form-row-compact">
                 <Field label="Para" required>
-                  <input type="email" value={destino} onChange={(e) => setDestino(e.target.value)} placeholder="Correo del ciudadano"
-                    title={p.medioRespuesta !== 'C' ? 'El ciudadano eligió otro medio de respuesta; se usa su correo de contacto.' : 'Correo elegido por el ciudadano.'} />
+                  <input
+                    type="email"
+                    value={destino}
+                    onChange={(e) => setDestino(e.target.value)}
+                    placeholder="Correo del ciudadano"
+                    title={
+                      p.medioRespuesta !== 'C'
+                        ? 'El ciudadano eligió otro medio de respuesta; se usa su correo de contacto.'
+                        : 'Correo elegido por el ciudadano.'
+                    }
+                  />
                 </Field>
                 <Field label="Asunto" required>
-                  <input type="text" value={asunto} onChange={(e) => setAsunto(e.target.value)} maxLength={200} placeholder="Asunto del correo" />
+                  <input
+                    type="text"
+                    value={asunto}
+                    onChange={(e) => setAsunto(e.target.value)}
+                    maxLength={200}
+                    placeholder="Asunto del correo"
+                  />
                 </Field>
               </div>
               <Field label="Mensaje" required>
-                <textarea className="tail-textarea-fill" value={mensaje} onChange={(e) => setMensaje(e.target.value)} placeholder="Escribe la respuesta para el ciudadano" />
+                <textarea
+                  className="tail-textarea-fill"
+                  value={mensaje}
+                  onChange={(e) => setMensaje(e.target.value)}
+                  placeholder="Escribe la respuesta para el ciudadano"
+                />
               </Field>
               <label className="tail-checkbox">
-                <input type="checkbox" checked={yaSolucionada || marcarSolucionado} disabled={yaSolucionada} onChange={(e) => setMarcarSolucionado(e.target.checked)} />
+                <input
+                  type="checkbox"
+                  checked={yaSolucionada || marcarSolucionado}
+                  disabled={yaSolucionada}
+                  onChange={(e) => setMarcarSolucionado(e.target.checked)}
+                />
                 <span>
-                  {yaSolucionada
-                    ? <>La solicitud ya está <strong>Solucionada</strong></>
-                    : <>Marcar la solicitud como <strong>Solucionada</strong> al enviar (no se podrá revertir)</>}
+                  {yaSolucionada ? (
+                    <>
+                      La solicitud ya está <strong>Solucionada</strong>
+                    </>
+                  ) : (
+                    <>
+                      Marcar la solicitud como <strong>Solucionada</strong> al enviar (no se podrá revertir)
+                    </>
+                  )}
                 </span>
               </label>
             </>
           ) : (
             <div className="tail-email-preview">
               <div className="tail-email-meta">
-                <div><span>Para:</span> {destino}</div>
-                <div><span>Asunto:</span> {asunto}</div>
+                <div>
+                  <span>Para:</span> {destino}
+                </div>
+                <div>
+                  <span>Asunto:</span> {asunto}
+                </div>
               </div>
               <div className="tail-email-body">
                 <img src="/assets/logo-clinical-house.png" alt="IPS Clinical House" className="tail-email-logo" />
                 <div className="tail-email-bar" />
                 <h2>Respuesta a su solicitud</h2>
-                <p>Apreciado(a) <strong>{p.famPrimerNombre} {p.famPrimerApellido}</strong>,</p>
-                <p>En atención a su solicitud con radicado <strong>{p.consecutivo}</strong> ({p.tipoSolicitud}), le damos respuesta en los siguientes términos:</p>
+                <p>
+                  Apreciado(a){' '}
+                  <strong>
+                    {p.famPrimerNombre} {p.famPrimerApellido}
+                  </strong>
+                  ,
+                </p>
+                <p>
+                  En atención a su solicitud con radicado <strong>{p.consecutivo}</strong> ({p.tipoSolicitud}), le damos respuesta en los
+                  siguientes términos:
+                </p>
                 <blockquote>{mensaje}</blockquote>
                 <p>Cordialmente,</p>
-                <p><strong>{user?.nombre}</strong><br /><span className="tail-cell-sub">{user?.cargo || 'Jefe SIAU'} · SIAU IPS Clinical House</span></p>
+                <p>
+                  <strong>{firma.nombre}</strong>
+                  <br />
+                  <span className="tail-cell-sub">
+                    {firma.cargo}
+                    <br />
+                    {firma.direccion}
+                    <br />
+                    {firma.telefono}
+                    <br />
+                    <em>{firma.lema}</em>
+                  </span>
+                </p>
               </div>
             </div>
           )}
         </div>
 
         <div className="tail-modal-footer">
-          <button type="button" className="tail-btn-secondary" onClick={onClose}>Cancelar</button>
+          <button type="button" className="tail-btn-secondary" onClick={onClose}>
+            Cancelar
+          </button>
           <button type="submit" className="tail-btn-primary" disabled={enviando}>
             <Icon name="send" size={16} /> {enviando ? 'Enviando…' : 'Enviar respuesta'}
           </button>

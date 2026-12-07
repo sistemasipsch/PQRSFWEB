@@ -8,8 +8,12 @@
   gap: 4px;
 }
 
-.reintegro-tip { margin-bottom: 20px; }
-.reintegro-desc { margin: -8px 0 18px; }
+.reintegro-tip {
+  margin-bottom: 20px;
+}
+.reintegro-desc {
+  margin: -8px 0 18px;
+}
 
 .field-hint {
   margin-top: 5px;
@@ -30,7 +34,21 @@
   gap: 8px;
 }
 
-.tipo-cuenta-card .channel-card-title { font-size: 13.5px; }
+.tipo-cuenta-card .channel-card-title {
+  font-size: 13.5px;
+}
+
+/* Tipo de persona (natural / jurídica) y título del representante legal */
+.persona-tipo {
+  max-width: 440px;
+}
+
+.persona-rep-titulo {
+  margin: 4px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-main, inherit);
+}
 
 /* --- Documentos soporte: una casilla por documento --- */
 .doc-slot-grid {
@@ -71,7 +89,10 @@
   padding: 14px;
 }
 
-.doc-slot-drop .dropzone-label { gap: 3px; font-size: 13px; }
+.doc-slot-drop .dropzone-label {
+  gap: 3px;
+  font-size: 13px;
+}
 
 .doc-slot.con-error .doc-slot-drop {
   border-color: #e53e3e;
@@ -106,7 +127,11 @@
   padding: 0;
 }
 
-.doc-slot-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.doc-slot-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 
 .doc-slot-meta {
   flex: 1;
@@ -124,9 +149,16 @@
   white-space: nowrap;
 }
 
-.doc-slot-size { font-size: 11.5px; color: var(--text-muted); }
+.doc-slot-size {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
 
-.doc-slot-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.doc-slot-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
 
 .doc-slot-btn {
   font: inherit;
@@ -142,9 +174,20 @@
   transition: all 0.2s ease;
 }
 
-.doc-slot-btn:hover { background: var(--brand-navy); color: #fff; }
-.doc-slot-btn.danger { border-color: #e53e3e; color: #e53e3e; font-size: 15px; padding: 2px 9px; }
-.doc-slot-btn.danger:hover { background: #e53e3e; color: #fff; }
+.doc-slot-btn:hover {
+  background: var(--brand-navy);
+  color: #fff;
+}
+.doc-slot-btn.danger {
+  border-color: #e53e3e;
+  color: #e53e3e;
+  font-size: 15px;
+  padding: 2px 9px;
+}
+.doc-slot-btn.danger:hover {
+  background: #e53e3e;
+  color: #fff;
+}
 
 /* --- Declaración y casilla «No soy un robot» --- */
 .terminos-box {
@@ -161,15 +204,21 @@
   text-align: justify;
 }
 
-.terminos-check { margin-bottom: 4px; }
-
-
-
+.terminos-check {
+  margin-bottom: 4px;
+}
 
 @media (max-width: 768px) {
-  .doc-slot-grid { grid-template-columns: 1fr; }
-  .doc-slot-file { flex-wrap: wrap; }
-  .doc-slot-actions { width: 100%; justify-content: flex-end; }
+  .doc-slot-grid {
+    grid-template-columns: 1fr;
+  }
+  .doc-slot-file {
+    flex-wrap: wrap;
+  }
+  .doc-slot-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
 }
 
 /* Casilla «No soy un robot» (obligatoria para enviar) */
@@ -180,7 +229,7 @@
   margin-top: 18px;
   padding: 14px 20px;
   min-width: 280px;
-  border: 1.5px solid #D5DEE7;
+  border: 1.5px solid #d5dee7;
   border-radius: 6px;
   background: var(--input-bg);
   font-size: 14px;

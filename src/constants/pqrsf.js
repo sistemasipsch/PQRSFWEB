@@ -8,8 +8,7 @@ export const ESTADOS = [
   { value: 'solucionado', label: 'Solucionado' }
 ];
 
-export const estadoLabel = (valor) =>
-  ESTADOS.find((e) => e.value === normalizarEstado(valor))?.label || valor || '—';
+export const estadoLabel = (valor) => ESTADOS.find((e) => e.value === normalizarEstado(valor))?.label || valor || '—';
 
 export const normalizarEstado = (valor) => (valor || '').toLowerCase().replace(/_/g, ' ').trim();
 

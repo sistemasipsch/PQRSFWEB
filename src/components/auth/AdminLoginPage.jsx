@@ -34,8 +34,16 @@ export default function AdminLoginPage({ onLoginSuccess, aviso = '' }) {
         <img src="/assets/logo-clinical-house.png" alt="IPS Clinical House" className="login-logo" />
         <h1 className="login-title">{TITULOS[modo]}</h1>
 
-        {error && <div className="login-alert error" role="alert">{error}</div>}
-        {exito && <div className="login-alert success" role="status">{exito}</div>}
+        {error && (
+          <div className="login-alert error" role="alert">
+            {error}
+          </div>
+        )}
+        {exito && (
+          <div className="login-alert success" role="status">
+            {exito}
+          </div>
+        )}
 
         {modo === 'login' && (
           <LoginForm
@@ -44,14 +52,21 @@ export default function AdminLoginPage({ onLoginSuccess, aviso = '' }) {
             onLogin={onLoginSuccess}
             onOlvido={() => cambiarModo('solicitar')}
             onError={mostrarError}
-            onInfo={(msg) => { setError(''); setExito(msg); }}
+            onInfo={(msg) => {
+              setError('');
+              setExito(msg);
+            }}
           />
         )}
 
         {modo === 'solicitar' && (
           <RecuperarSolicitarForm
             correoInicial={correo}
-            onEnviado={(c, msg) => { setCorreo(c); cambiarModo('confirmar'); setExito(msg); }}
+            onEnviado={(c, msg) => {
+              setCorreo(c);
+              cambiarModo('confirmar');
+              setExito(msg);
+            }}
             onVolver={() => cambiarModo('login')}
             onError={mostrarError}
           />
@@ -60,14 +75,17 @@ export default function AdminLoginPage({ onLoginSuccess, aviso = '' }) {
         {modo === 'confirmar' && (
           <RecuperarConfirmarForm
             correo={correo}
-            onRestablecido={(msg) => { cambiarModo('login'); setExito(msg); }}
+            onRestablecido={(msg) => {
+              cambiarModo('login');
+              setExito(msg);
+            }}
             onVolver={() => cambiarModo('login')}
             onError={mostrarError}
           />
         )}
 
         <div className="login-footer">
-          <a href="/">&larr; Ir al formulario público de PQRSF</a>
+          <a href="/pqrsf">&larr; Ir al formulario público de PQRSF</a>
         </div>
       </div>
     </div>

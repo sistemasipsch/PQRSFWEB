@@ -2,10 +2,14 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../services/api';
 import { FormGroup, SelectField, TextField } from '../form/fields/FormFields';
 import TratamientoDatosModal from '../form/modals/TratamientoDatosModal';
+import ModalAnuncio from '../form/modals/ModalAnuncio';
+import FondoCargando from '../form/modals/FondoCargando';
+import useModalFormulario from '../../hooks/useModalFormulario';
 import AdjuntoLightbox from '../form/modals/AdjuntoLightbox';
 import DocumentoSoporteField from './DocumentoSoporteField';
 import ReintegroPreviewModal from './ReintegroPreviewModal';
 import ReintegroExitosoModal from './ReintegroExitosoModal';
+import PersonaReintegroFields from './PersonaReintegroFields';
 import {
   DECLARACION_TERMINOS,
   DOCUMENTOS_REINTEGRO,
@@ -15,16 +19,23 @@ import {
   TEXTO_ACEPTACION_DATOS_REINTEGRO,
   TIPOS_CUENTA,
   TIPOS_DOCUMENTO_REINTEGRO,
-  crearReintegroInicial
+  crearReintegroInicial,
+  datosSegunTipoPersona,
+  hayTerceroReintegro,
+  validarPersonaReintegro
 } from '../../constants/reintegro';
 import { hoyISO } from '../../constants/formulario';
 import { formatearBytes } from '../../utils/format';
 import { soloDigitos, validarEmail } from '../../utils/validacion';
+import { errorTelefonoAlEnviar } from '../../utils/telefono';
+import CampoTelefono from '../form/fields/CampoTelefono';
+import CampoSede from '../form/fields/CampoSede';
 import '../../styles/form.css';
 import '../../styles/reintegro.css';
 
-const RE_DOCUMENTO = /^[0-9A-Za-z-]{3,20}$/;
-const soloDocumento = (v = '') => v.replace(/[^0-9A-Za-z-]/g, '').slice(0, 20);
+// REGLA: documentos, teléfonos y cuentas reciben SOLO números (sin puntos, guiones, letras ni signos)
+const RE_DOCUMENTO = /^[0-9]{3,15}$/;
+const soloDocumento = (v = '') => soloDigitos(v).slice(0, 15);
 const extension = (nombre) => nombre.substring(nombre.lastIndexOf('.')).toLowerCase();
 
 /** Un archivo por documento soporte (con vista previa por URL de objeto). */
@@ -39,7 +50,8 @@ function useDocumentos() {
   const seleccionar = useCallback((campo, file) => {
     if (!file) return;
     let error = '';
-    if (!DOCUMENTO_REINTEGRO.extensiones.includes(extension(file.name))) error = 'Formato no permitido. Adjunte un PDF o una imagen (JPG, PNG).';
+    if (!DOCUMENTO_REINTEGRO.extensiones.includes(extension(file.name)))
+      error = 'Formato no permitido. Adjunte un PDF o una imagen (JPG, PNG).';
     else if (file.size > DOCUMENTO_REINTEGRO.maxBytes) error = `El archivo pesa ${formatearBytes(file.size)}; el máximo es 10 MB.`;
     setErrores((e) => ({ ...e, [campo]: error }));
     if (error) return;
@@ -95,6 +107,8 @@ export default function ReintegroForm() {
   const [radicacion, setRadicacion] = useState(null);
   const [aceptoDatos, setAceptoDatos] = useState(false);
   const [modalDatos, setModalDatos] = useState('aceptar'); // 'aceptar' | 'ver' | null
+  // Modal informativo configurado en /gestion → Modales: se muestra antes de la autorización de datos
+  const anuncio = useModalFormulario('REINTEGROS');
   const [noSoyRobot, setNoSoyRobot] = useState(false);
 
   const setCampo = useCallback((nombre, valor) => {
@@ -114,15 +128,22 @@ export default function ReintegroForm() {
   const validar = () => {
     const d = datos;
     if (!d.fechaRecepcion) return 'Indique la fecha de recepción.';
-    if (!d.pagadorNombre.trim()) return 'Ingrese el nombre completo de quien realizó el pago.';
-    if (!RE_DOCUMENTO.test(d.pagadorNumeroDocumento)) return 'El número de documento de quien realizó el pago no es válido (entre 3 y 20 caracteres).';
+    const pagador = validarPersonaReintegro(d, 'pagador', 'de quien realizó el pago', true);
+    if (pagador) return pagador;
+    if (!RE_DOCUMENTO.test(d.pagadorNumeroDocumento))
+      return 'El número de documento de quien realizó el pago solo puede contener números, sin puntos ni letras (entre 3 y 15 dígitos).';
     if (!validarEmail(d.pagadorCorreo)) return 'El correo electrónico no es válido. Debe contener @ y un dominio (ej: nombre@correo.com).';
+    const telefonoMal = errorTelefonoAlEnviar(d.pagadorTelefono, 'Teléfono de contacto', { indicativo: d.pagadorPaisTel });
+    if (telefonoMal) return telefonoMal;
     if (!d.motivo.trim()) return 'Describa el motivo de la solicitud de reintegro.';
-    const hayTercero = [d.terceroNombre, d.terceroRepresentanteLegal, d.terceroNumeroDocumento].some((v) => v.trim());
-    if (hayTercero && !d.terceroNombre.trim()) return 'Para el pago a un tercero, indique su nombre completo (o deje la sección 3 en blanco).';
-    if (hayTercero && !RE_DOCUMENTO.test(d.terceroNumeroDocumento)) return 'Para el pago a un tercero, indique un número de identificación válido.';
-    if (!d.titularNombre.trim()) return 'Ingrese el nombre del titular de la cuenta.';
-    if (!RE_DOCUMENTO.test(d.titularNumeroDocumento)) return 'El número de identificación del titular de la cuenta no es válido.';
+    if (hayTerceroReintegro(d)) {
+      const tercero = validarPersonaReintegro(d, 'tercero', 'del tercero', true);
+      if (tercero) return `${tercero} (o deje la sección 3 en blanco)`;
+      if (!RE_DOCUMENTO.test(d.terceroNumeroDocumento)) return 'Para el pago a un tercero, indique un número de identificación válido (solo números, entre 3 y 15 dígitos).';
+    }
+    const titular = validarPersonaReintegro(d, 'titular', 'del titular de la cuenta', false);
+    if (titular) return titular;
+    if (!RE_DOCUMENTO.test(d.titularNumeroDocumento)) return 'El número de identificación del titular de la cuenta solo puede contener números, sin puntos ni letras (entre 3 y 15 dígitos).';
     if (!d.banco.trim()) return 'Ingrese el nombre de la entidad bancaria.';
     if (!TIPOS_CUENTA.includes(d.tipoCuenta)) return 'Seleccione el tipo de cuenta (Ahorros o Corriente).';
     if (!/^[0-9]{4,30}$/.test(d.numeroCuenta)) return 'Ingrese un número de cuenta válido (solo números).';
@@ -150,7 +171,10 @@ export default function ReintegroForm() {
     setError('');
     try {
       const payload = new FormData();
-      Object.entries(datos).forEach(([k, v]) => payload.append(k, typeof v === 'boolean' ? String(v) : (v || '').trim()));
+      const { pagadorPaisTel, ...envio } = datosSegunTipoPersona(datos);
+      // El teléfono viaja con el indicativo elegido con la bandera: "+57 3001234567"
+      if (envio.pagadorTelefono) envio.pagadorTelefono = `${pagadorPaisTel || '+57'} ${envio.pagadorTelefono}`;
+      Object.entries(envio).forEach(([k, v]) => payload.append(k, typeof v === 'boolean' ? String(v) : (v || '').trim()));
       payload.append('aceptaTratamientoDatos', 'true');
       payload.append('noSoyRobot', String(noSoyRobot));
       DOCUMENTOS_REINTEGRO.forEach((doc) => {
@@ -189,65 +213,119 @@ export default function ReintegroForm() {
           <div className="intro-content">
             <p>
               Apreciado usuario: Para dar trámite a esta solicitud, lo invitamos a radicar su requerimiento en el formulario de solicitud de
-              reintegro dispuesto en la página web de la IPS, a través de la opción: <span className="brand-text">Atención al usuario / Solicitud de reintegros</span>.
+              reintegro dispuesto en la página web de la IPS, a través de la opción:{' '}
+              <span className="brand-text">Atención al usuario / Solicitud de reintegros</span>.
             </p>
             <p>Para ello, es necesario adjuntar los siguientes documentos:</p>
             <ul className="reintegro-requisitos">
-              {REQUISITOS_REINTEGRO.map((r) => <li key={r}>{r}</li>)}
+              {REQUISITOS_REINTEGRO.map((r) => (
+                <li key={r}>{r}</li>
+              ))}
             </ul>
             <p>Una vez recibidos los documentos conforme a lo solicitado, se procederá con el trámite correspondiente.</p>
           </div>
-          <div className="star-divider"><span className="star-icon">★</span></div>
+          <div className="star-divider">
+            <span className="star-icon">★</span>
+          </div>
         </section>
 
         {aceptoDatos ? (
           <div className="datos-estado ok">
             <span>✓ Usted autorizó el tratamiento de sus datos personales.</span>
-            <button type="button" className="datos-link" onClick={() => setModalDatos('ver')}>Ver protección de datos</button>
+            <button type="button" className="datos-link" onClick={() => setModalDatos('ver')}>
+              Ver protección de datos
+            </button>
           </div>
         ) : (
           <div className="datos-estado pendiente" role="alert">
-            <span>Para diligenciar el formulario debe aceptar la <strong>protección de datos personales</strong>.</span>
-            <button type="button" className="btn-submit btn-inline" onClick={() => setModalDatos('aceptar')}>Leer y aceptar</button>
+            <span>
+              Para diligenciar el formulario debe aceptar la <strong>protección de datos personales</strong>.
+            </span>
+            <button type="button" className="btn-submit btn-inline" onClick={() => setModalDatos('aceptar')}>
+              Leer y aceptar
+            </button>
           </div>
         )}
 
-        {error && <div className="form-error-banner" role="alert">{error}</div>}
+        {error && (
+          <div className="form-error-banner" role="alert">
+            {error}
+          </div>
+        )}
 
         <form className={`pqrs-form ${aceptoDatos ? '' : 'form-bloqueado'}`} onSubmit={revisar} noValidate aria-disabled={!aceptoDatos}>
           <fieldset className="form-fieldset-reset" disabled={!aceptoDatos}>
             {/* 1. Datos de quien realizó el pago */}
             <section className="form-card-block">
-              <SeccionHeader titulo="1. Datos de quien realizó el pago" subtitulo="A continuación, indíquenos la información de quien realizó el pago:">
+              <SeccionHeader
+                titulo="1. Datos de quien realizó el pago"
+                subtitulo="A continuación, indíquenos la información de quien realizó el pago:"
+              >
                 <div className="reception-date-box">
-                  <label htmlFor="fechaRecepcion">Fecha de Recepción <span className="required">*</span></label>
+                  <label htmlFor="fechaRecepcion">
+                    Fecha de Recepción <span className="required">*</span>
+                  </label>
                   <div className="styled-date-input">
-                    <input type="date" id="fechaRecepcion" name="fechaRecepcion" max={hoyISO()} value={datos.fechaRecepcion} onChange={onChange} required />
+                    <input
+                      type="date"
+                      id="fechaRecepcion"
+                      name="fechaRecepcion"
+                      max={hoyISO()}
+                      value={datos.fechaRecepcion}
+                      onChange={onChange}
+                      required
+                    />
                   </div>
                 </div>
               </SeccionHeader>
 
               <fieldset className="form-fieldset">
+                <PersonaReintegroFields prefijo="pagador" datos={datos} setCampo={setCampo} conRepresentante />
                 <div className="form-row grid-2">
-                  <TextField name="pagadorNombre" label="Nombre completo de persona natural o jurídica" required datos={datos} onChange={onChange} maxLength={200} />
-                  <FormGroup id="pagadorRepresentanteLegal" label="Nombre completo del representante legal">
-                    <input type="text" id="pagadorRepresentanteLegal" name="pagadorRepresentanteLegal" value={datos.pagadorRepresentanteLegal} onChange={onChange} maxLength={200} />
-                    <span className="field-hint">Únicamente para sociedades.</span>
-                  </FormGroup>
+                  <SelectField
+                    name="pagadorTipoDocumento"
+                    label="Tipo de documento (T.D.)"
+                    required
+                    opciones={TIPOS_DOCUMENTO_REINTEGRO}
+                    datos={datos}
+                    onChange={onChange}
+                  />
+                  <TextField
+                    name="pagadorNumeroDocumento"
+                    label="Número"
+                    required
+                    datos={datos}
+                    onChange={onDocumento}
+                    inputMode="numeric"
+                  />
                 </div>
                 <div className="form-row grid-2">
-                  <SelectField name="pagadorTipoDocumento" label="Tipo de documento (T.D.)" required opciones={TIPOS_DOCUMENTO_REINTEGRO} datos={datos} onChange={onChange} />
-                  <TextField name="pagadorNumeroDocumento" label="Número" required datos={datos} onChange={onDocumento} inputMode="numeric" />
-                </div>
-                <div className="form-row grid-2">
-                  <FormGroup id="pagadorCorreo" label="Correo electrónico" required error={correoInvalido ? "Debe incluir '@' y un dominio válido" : null}>
+                  <FormGroup
+                    id="pagadorCorreo"
+                    label="Correo electrónico"
+                    required
+                    error={correoInvalido ? "Debe incluir '@' y un dominio válido" : null}
+                  >
                     <input
-                      type="email" id="pagadorCorreo" name="pagadorCorreo" value={datos.pagadorCorreo} onChange={onChange}
-                      placeholder="ejemplo@correo.com" className={correoInvalido ? 'input-has-error' : undefined} maxLength={150}
+                      type="email"
+                      id="pagadorCorreo"
+                      name="pagadorCorreo"
+                      value={datos.pagadorCorreo}
+                      onChange={onChange}
+                      placeholder="ejemplo@correo.com"
+                      className={correoInvalido ? 'input-has-error' : undefined}
+                      maxLength={150}
                     />
                     {!correoInvalido && <span className="field-hint">Correo donde recibirá la confirmación y el número de radicado.</span>}
                   </FormGroup>
-                  <TextField name="pagadorTelefono" type="tel" label="Teléfono de contacto" datos={datos} onChange={onDigitos(15)} inputMode="numeric" placeholder="3001234567" />
+                  <CampoTelefono
+                    id="pagadorTelefono"
+                    label="Teléfono de contacto"
+                    paisCodigo={datos.pagadorPaisTel}
+                    onPaisChange={(codigo) => setCampo('pagadorPaisTel', codigo)}
+                    value={datos.pagadorTelefono}
+                    onValor={(v) => setCampo('pagadorTelefono', v)}
+                  />
                 </div>
               </fieldset>
             </section>
@@ -260,11 +338,21 @@ export default function ReintegroForm() {
                   <TextField name="servicioAdquirido" label="Servicio adquirido" datos={datos} onChange={onChange} maxLength={200} />
                   <TextField name="numeroFactura" label="Número de factura" datos={datos} onChange={onChange} maxLength={60} />
                 </div>
+                <div className="form-row grid-2">
+                  <CampoSede datos={datos} onChange={onChange} label="Sede donde realizó el pago" />
+                </div>
                 <div className="form-row single-field-row">
                   <div className="form-group full-width">
-                    <label htmlFor="motivo">Motivo de reintegro <span className="required">*</span></label>
+                    <label htmlFor="motivo">
+                      Motivo de reintegro <span className="required">*</span>
+                    </label>
                     <textarea
-                      id="motivo" name="motivo" rows="6" value={datos.motivo} onChange={onChange} maxLength={5000}
+                      id="motivo"
+                      name="motivo"
+                      rows="6"
+                      value={datos.motivo}
+                      onChange={onChange}
+                      maxLength={5000}
                       placeholder="Por favor, describa a continuación el motivo de la solicitud..."
                     />
                   </div>
@@ -279,13 +367,29 @@ export default function ReintegroForm() {
                 <p>Si el pago debe hacerse a un tercero diligencie la siguiente información. En caso contrario, déjelo en blanco.</p>
               </div>
               <fieldset className="form-fieldset">
+                <PersonaReintegroFields
+                  prefijo="tercero"
+                  de="(Tercero)"
+                  datos={datos}
+                  setCampo={setCampo}
+                  requerido={false}
+                  conRepresentante
+                />
                 <div className="form-row grid-2">
-                  <TextField name="terceroNombre" label="Nombre completo de persona natural o jurídica (Tercero)" datos={datos} onChange={onChange} maxLength={200} />
-                  <TextField name="terceroRepresentanteLegal" label="Nombre completo del representante legal (Tercero)" datos={datos} onChange={onChange} maxLength={200} />
-                </div>
-                <div className="form-row grid-2">
-                  <SelectField name="terceroTipoDocumento" label="Tipo de identificación (Tercero)" opciones={TIPOS_DOCUMENTO_REINTEGRO} datos={datos} onChange={onChange} />
-                  <TextField name="terceroNumeroDocumento" label="Número de identificación (Tercero)" datos={datos} onChange={onDocumento} inputMode="numeric" />
+                  <SelectField
+                    name="terceroTipoDocumento"
+                    label="Tipo de identificación (Tercero)"
+                    opciones={TIPOS_DOCUMENTO_REINTEGRO}
+                    datos={datos}
+                    onChange={onChange}
+                  />
+                  <TextField
+                    name="terceroNumeroDocumento"
+                    label="Número de identificación (Tercero)"
+                    datos={datos}
+                    onChange={onDocumento}
+                    inputMode="numeric"
+                  />
                 </div>
               </fieldset>
             </section>
@@ -295,18 +399,40 @@ export default function ReintegroForm() {
               <SeccionHeader titulo="4. Forma de pago" />
               <div className="form-tip-box reintegro-tip">
                 <p>
-                  Autorizo a la Sociedad <strong>IPS CLINICAL HOUSE S.A.S.</strong> para que este reintegro de dinero se realice por medio de
-                  transferencia electrónica a la siguiente cuenta:
+                  Autorizo a la Sociedad <strong>IPS CLINICAL HOUSE S.A.S.</strong> para que este reintegro de dinero se realice por medio
+                  de transferencia electrónica a la siguiente cuenta:
                 </p>
               </div>
               <fieldset className="form-fieldset">
-                <div className="form-row grid-3">
-                  <TextField name="titularNombre" label="Nombre del titular de cuenta" required datos={datos} onChange={onChange} maxLength={200} />
-                  <SelectField name="titularTipoDocumento" label="Tipo de identificación (Titular)" required opciones={TIPOS_DOCUMENTO_REINTEGRO} datos={datos} onChange={onChange} />
-                  <TextField name="titularNumeroDocumento" label="Número de identificación (Titular)" required datos={datos} onChange={onDocumento} inputMode="numeric" />
+                <PersonaReintegroFields prefijo="titular" de="(Titular)" datos={datos} setCampo={setCampo} />
+                <div className="form-row grid-2">
+                  <SelectField
+                    name="titularTipoDocumento"
+                    label="Tipo de identificación (Titular)"
+                    required
+                    opciones={TIPOS_DOCUMENTO_REINTEGRO}
+                    datos={datos}
+                    onChange={onChange}
+                  />
+                  <TextField
+                    name="titularNumeroDocumento"
+                    label="Número de identificación (Titular)"
+                    required
+                    datos={datos}
+                    onChange={onDocumento}
+                    inputMode="numeric"
+                  />
                 </div>
                 <div className="form-row grid-3">
-                  <TextField name="banco" label="Nombre de entidad bancaria" required datos={datos} onChange={onChange} maxLength={120} placeholder="Ej. Bancolombia, Davivienda..." />
+                  <TextField
+                    name="banco"
+                    label="Nombre de entidad bancaria"
+                    required
+                    datos={datos}
+                    onChange={onChange}
+                    maxLength={120}
+                    placeholder="Ej. Bancolombia, Davivienda..."
+                  />
                   <FormGroup id="tipoCuenta" label="Tipo de cuenta" required>
                     <div className="tipo-cuenta-row" role="radiogroup" aria-label="Tipo de cuenta">
                       {TIPOS_CUENTA.map((t) => (
@@ -317,7 +443,14 @@ export default function ReintegroForm() {
                       ))}
                     </div>
                   </FormGroup>
-                  <TextField name="numeroCuenta" label="Número de cuenta" required datos={datos} onChange={onDigitos(30)} inputMode="numeric" />
+                  <TextField
+                    name="numeroCuenta"
+                    label="Número de cuenta"
+                    required
+                    datos={datos}
+                    onChange={onDigitos(30)}
+                    inputMode="numeric"
+                  />
                 </div>
               </fieldset>
             </section>
@@ -343,9 +476,13 @@ export default function ReintegroForm() {
               </div>
 
               <div className="subsection-divider">
-                <h3 className="section-subtitle subtitle-strong">Declaración y aceptación de términos <span className="required">*</span></h3>
+                <h3 className="section-subtitle subtitle-strong">
+                  Declaración y aceptación de términos <span className="required">*</span>
+                </h3>
               </div>
-              <div className="terminos-box" tabIndex={0}>{DECLARACION_TERMINOS}</div>
+              <div className="terminos-box" tabIndex={0}>
+                {DECLARACION_TERMINOS}
+              </div>
               <label className={`datos-check terminos-check ${datos.aceptaTerminos ? 'on' : ''}`}>
                 <input type="checkbox" checked={datos.aceptaTerminos} onChange={(e) => setCampo('aceptaTerminos', e.target.checked)} />
                 <span>He leído y acepto la declaración y los términos anteriores.</span>
@@ -353,7 +490,9 @@ export default function ReintegroForm() {
 
               <label className={`robot-check ${noSoyRobot ? 'on' : ''}`}>
                 <input type="checkbox" checked={noSoyRobot} onChange={(e) => setNoSoyRobot(e.target.checked)} />
-                <span>No soy un robot <span className="required">*</span></span>
+                <span>
+                  No soy un robot <span className="required">*</span>
+                </span>
               </label>
 
               <div className="submit-action-row">
@@ -371,15 +510,25 @@ export default function ReintegroForm() {
         </form>
       </div>
 
-      {modalDatos && (
+      {/* Mientras se consulta si hay modal, el fondo oscuro ya está puesto: así no parpadea al aparecer */}
+      {!anuncio.listo && <FondoCargando />}
+      {anuncio.modal && <ModalAnuncio modal={anuncio.modal} onCerrar={anuncio.cerrar} />}
+
+      {anuncio.listo && !anuncio.modal && !anuncio.vistaPrevia && modalDatos && (
         <TratamientoDatosModal
           aceptado={aceptoDatos}
           soloLectura={modalDatos === 'ver'}
           secciones={SECCIONES_DATOS_REINTEGRO}
           textoAceptacion={TEXTO_ACEPTACION_DATOS_REINTEGRO}
           subtitulo="Lea esta información antes de diligenciar la solicitud de reintegro."
-          onAceptar={() => { setAceptoDatos(true); setModalDatos(null); }}
-          onRechazar={() => { setAceptoDatos(false); setModalDatos(null); }}
+          onAceptar={() => {
+            setAceptoDatos(true);
+            setModalDatos(null);
+          }}
+          onRechazar={() => {
+            setAceptoDatos(false);
+            setModalDatos(null);
+          }}
           onCerrar={() => setModalDatos(null)}
         />
       )}

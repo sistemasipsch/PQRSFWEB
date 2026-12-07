@@ -1,7 +1,9 @@
 import React, { useEffect } from 'react';
+import useBloquearScroll from '../../../hooks/useBloquearScroll';
 
 /** Visor ampliado de un adjunto (imagen o PDF) antes de radicar. */
 export default function AdjuntoLightbox({ item, onClose }) {
+  useBloquearScroll();
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
@@ -16,7 +18,9 @@ export default function AdjuntoLightbox({ item, onClose }) {
             <span className={`lightbox-tag-badge ${item.type === 'pdf' ? 'pdf' : ''}`}>
               {item.type === 'image' ? 'Imagen' : 'Documento PDF'}
             </span>
-            <span className="lightbox-title-text" title={item.name}>{item.name}</span>
+            <span className="lightbox-title-text" title={item.name}>
+              {item.name}
+            </span>
           </div>
           <div className="lightbox-header-actions">
             <button type="button" onClick={onClose} className="lightbox-close-circle" title="Cerrar vista previa">

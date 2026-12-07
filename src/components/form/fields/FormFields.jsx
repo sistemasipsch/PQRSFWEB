@@ -1,7 +1,7 @@
 import React from 'react';
 
 /** Etiqueta con asterisco de obligatorio. */
-export function Label({ htmlFor, children, required }) {
+function Label({ htmlFor, children, required }) {
   return (
     <label htmlFor={htmlFor}>
       {children} {required && <span className="required">*</span>}
@@ -13,7 +13,11 @@ export function Label({ htmlFor, children, required }) {
 export function FormGroup({ id, label, required, error, className = '', children }) {
   return (
     <div className={`form-group ${className}`.trim()}>
-      {label && <Label htmlFor={id} required={required}>{label}</Label>}
+      {label && (
+        <Label htmlFor={id} required={required}>
+          {label}
+        </Label>
+      )}
       {children}
       {error && <span className="input-error-hint">{error}</span>}
     </div>
@@ -56,15 +60,32 @@ export function EmailField({ name, label, datos, onChange, invalido, required = 
 }
 
 /** Select con el envoltorio de flecha del diseño institucional. */
-export function SelectField({ name, label, datos, onChange, opciones, required, className }) {
+/** Lista desplegable. Con `placeholder` empieza vacía y muestra ese texto guía hasta que se elija una opción. */
+export function SelectField({ name, label, datos, onChange, opciones, required, className, placeholder }) {
   return (
     <FormGroup id={name} label={label} required={required} className={className}>
       <div className="select-wrapper">
-        <select id={name} name={name} value={datos[name]} onChange={onChange} required={required}>
+        <select
+          id={name}
+          name={name}
+          value={datos[name]}
+          onChange={onChange}
+          required={required}
+          className={placeholder && !datos[name] ? 'select-vacio' : undefined}
+        >
+          {placeholder && (
+            <option value="" disabled>
+              {placeholder}
+            </option>
+          )}
           {opciones.map((o) => {
             const valor = typeof o === 'string' ? o : o.value;
             const texto = typeof o === 'string' ? o : o.label;
-            return <option key={valor} value={valor}>{texto}</option>;
+            return (
+              <option key={valor} value={valor}>
+                {texto}
+              </option>
+            );
           })}
         </select>
       </div>

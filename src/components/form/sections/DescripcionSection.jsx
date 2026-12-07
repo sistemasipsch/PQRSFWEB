@@ -27,13 +27,18 @@ export default function DescripcionSection({ form, adjuntos, onVerPreliminar }) 
             className="col-tipo"
           />
           <div className="form-tip-box">
-            <p><strong>Nota:</strong> Diligencie de forma clara los hechos, fechas y personas involucradas para facilitar la gestión oportuna de su requerimiento.</p>
+            <p>
+              <strong>Nota:</strong> Diligencie de forma clara los hechos, fechas y personas involucradas para facilitar la gestión oportuna
+              de su requerimiento.
+            </p>
           </div>
         </div>
 
         <div className="form-row single-field-row">
           <div className="form-group full-width">
-            <label htmlFor="descripcionPeticion">Detalle de su solicitud <span className="required">*</span></label>
+            <label htmlFor="descripcionPeticion">
+              Detalle de su solicitud <span className="required">*</span>
+            </label>
             <textarea
               id="descripcionPeticion"
               name="descripcionPeticion"

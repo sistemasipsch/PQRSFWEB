@@ -1,0 +1,83 @@
+/* Modal informativo (imagen) de los formularios públicos — se configura en /gestion → Modales */
+
+.anuncio-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  /* Mismo fondo que la autorización de datos (.modal-overlay): al pasar de uno a otro no hay parpadeo */
+  background: rgba(0, 24, 46, 0.6);
+  backdrop-filter: blur(4px);
+}
+
+/*
+ * Ancho = el configurado en el panel (% de la pantalla), pero nunca tanto que la imagen
+ * no quepa a lo alto: se limita con la proporción de la imagen (ancho / alto).
+ */
+.anuncio-card {
+  --anuncio-alto-max: calc(100vh - 32px);
+  position: relative;
+  width: min(var(--anuncio-ancho, 60vw), calc(100vw - 32px), calc(var(--anuncio-alto-max) * var(--anuncio-proporcion, 1)));
+  animation: anuncio-entrada 0.25s ease-out;
+}
+@supports (height: 100dvh) {
+  .anuncio-card {
+    --anuncio-alto-max: calc(100dvh - 32px);
+  }
+}
+
+/* La imagen se muestra completa, sin recortar ni deformar, en su calidad original */
+.anuncio-imagen {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+  user-select: none;
+}
+
+.anuncio-cerrar {
+  position: absolute;
+  top: -12px;
+  right: -12px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: #0b3a66;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  transition: transform 0.15s, background 0.15s;
+  z-index: 1;
+}
+.anuncio-cerrar:hover {
+  background: #c62828;
+  transform: scale(1.08);
+}
+.anuncio-cerrar:focus-visible {
+  outline: 3px solid #7cc4ff;
+  outline-offset: 2px;
+}
+
+/* Celulares: el modal ocupa casi todo el ancho sin importar el tamaño configurado */
+@media (max-width: 700px) {
+  .anuncio-card {
+    width: min(calc(100vw - 32px), calc(var(--anuncio-alto-max) * var(--anuncio-proporcion, 1)));
+  }
+  .anuncio-cerrar {
+    top: -10px;
+    right: -6px;
+  }
+}
+
+@keyframes anuncio-entrada {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}

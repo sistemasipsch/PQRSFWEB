@@ -13,13 +13,7 @@ export const PAISES = [
   { codigo: '+54', iso: 'ar', nombre: 'Argentina' }
 ];
 
-export const TIPOS_DOCUMENTO = [
-  'Cedula Ciudadanía',
-  'Tarjeta de Identidad',
-  'Cédula de Extranjería',
-  'Pasaporte',
-  'Registro Civil'
-];
+export const TIPOS_DOCUMENTO = ['Cedula Ciudadanía', 'Tarjeta de Identidad', 'Cédula de Extranjería', 'Pasaporte', 'Registro Civil'];
 
 export const REGIMENES = ['Régimen Contributivo', 'Régimen Subsidiado', 'Especial', 'Particular'];
 
@@ -62,6 +56,8 @@ export const crearFormularioInicial = () => ({
   pacRegimen: REGIMENES[0],
   pacEntidad: '',
   pacPoblacion: POBLACIONES[0],
+  // Sede de la IPS (opcional: vacío = «Sin sede», la asigna el SIAU)
+  sede: '',
   // Solicitud
   tipoPeticion: '(P) Petición',
   descripcionPeticion: '',

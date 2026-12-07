@@ -5,7 +5,19 @@ import { bloquearNoNumericos } from '../../../utils/validacion';
 const bandera = (iso) => `https://flagcdn.com/24x18/${iso}.png`;
 
 /** Teléfono con selector de indicativo de país (banderas). */
-export default function CountryPhonePicker({ paisCodigo, onPaisChange, value, onChange, id, name, placeholder = '3001234567', required = true }) {
+export default function CountryPhonePicker({
+  paisCodigo,
+  onPaisChange,
+  value,
+  onChange,
+  id,
+  name,
+  placeholder = '3001234567',
+  required = true,
+  invalido = false,
+  maxLength = 15,
+  ...inputProps // onBlur, onKeyDown, inputMode, aria-* (validación mientras se escribe)
+}) {
   const [abierto, setAbierto] = useState(false);
   const ref = useRef(null);
   const actual = PAISES.find((p) => p.codigo === paisCodigo) || PAISES[0];
@@ -41,7 +53,10 @@ export default function CountryPhonePicker({ paisCodigo, onPaisChange, value, on
                 role="option"
                 aria-selected={p.codigo === actual.codigo}
                 className={`flag-dropdown-item ${p.codigo === actual.codigo ? 'active' : ''}`}
-                onClick={() => { onPaisChange(p.codigo); setAbierto(false); }}
+                onClick={() => {
+                  onPaisChange(p.codigo);
+                  setAbierto(false);
+                }}
               >
                 <img src={bandera(p.iso)} alt={p.nombre} className="flag-icon-img" />
                 <span className="flag-item-name">{p.nombre}</span>
@@ -60,9 +75,10 @@ export default function CountryPhonePicker({ paisCodigo, onPaisChange, value, on
         onChange={onChange}
         onKeyDown={bloquearNoNumericos}
         placeholder={placeholder}
-        maxLength="12"
+        maxLength={maxLength}
         required={required}
-        className="phone-number-input"
+        {...inputProps}
+        className={`phone-number-input ${invalido ? 'input-has-error' : ''}`.trim()}
       />
     </div>
   );

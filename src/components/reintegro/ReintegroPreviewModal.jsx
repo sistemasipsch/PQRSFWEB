@@ -1,6 +1,13 @@
 import React, { useEffect } from 'react';
-import { DOCUMENTOS_REINTEGRO } from '../../constants/reintegro';
+import {
+  DOCUMENTOS_REINTEGRO,
+  OPCIONES_TIPO_PERSONA,
+  hayTerceroReintegro,
+  nombrePersonaReintegro,
+  representanteReintegro
+} from '../../constants/reintegro';
 import '../../styles/form-preview.css';
+import useBloquearScroll from '../../hooks/useBloquearScroll';
 
 const Dato = ({ label, children }) => (
   <div className="sp-dato">
@@ -10,20 +17,18 @@ const Dato = ({ label, children }) => (
 );
 
 const unir = (...partes) => partes.filter(Boolean).join(' ');
+const tipoPersona = (valor) => OPCIONES_TIPO_PERSONA.find((o) => o.valor === valor)?.etiqueta;
 
 /** Vista preliminar de la solicitud de reintegro antes de radicarla (mismo diseño que la de PQRSF). */
 export default function ReintegroPreviewModal({ datos: d, documentos, enviando, onEditar, onConfirmar }) {
+  useBloquearScroll();
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && !enviando && onEditar();
     window.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-    };
+    return () => window.removeEventListener('keydown', onKey);
   }, [enviando, onEditar]);
 
-  const hayTercero = Boolean(d.terceroNombre.trim() || d.terceroNumeroDocumento.trim());
+  const hayTercero = hayTerceroReintegro(d);
   const adjuntos = DOCUMENTOS_REINTEGRO.filter((doc) => documentos[doc.campo]);
 
   return (
@@ -50,11 +55,12 @@ export default function ReintegroPreviewModal({ datos: d, documentos, enviando, 
             <section>
               <h3>Quien realizó el pago</h3>
               <dl>
-                <Dato label="Nombre">{d.pagadorNombre}</Dato>
-                {d.pagadorRepresentanteLegal && <Dato label="Rep. legal">{d.pagadorRepresentanteLegal}</Dato>}
+                <Dato label="Persona">{tipoPersona(d.pagadorTipoPersona)}</Dato>
+                <Dato label="Nombre">{nombrePersonaReintegro(d, 'pagador')}</Dato>
+                {representanteReintegro(d, 'pagador') && <Dato label="Rep. legal">{representanteReintegro(d, 'pagador')}</Dato>}
                 <Dato label="Documento">{unir(d.pagadorTipoDocumento, d.pagadorNumeroDocumento)}</Dato>
                 <Dato label="Correo">{d.pagadorCorreo}</Dato>
-                <Dato label="Teléfono">{d.pagadorTelefono}</Dato>
+                <Dato label="Teléfono">{d.pagadorTelefono ? `${d.pagadorPaisTel || '+57'} ${d.pagadorTelefono}` : ''}</Dato>
               </dl>
             </section>
 
@@ -63,14 +69,16 @@ export default function ReintegroPreviewModal({ datos: d, documentos, enviando, 
               <dl>
                 <Dato label="Servicio">{d.servicioAdquirido}</Dato>
                 <Dato label="Factura">{d.numeroFactura}</Dato>
+                <Dato label="Sede">{d.sede || 'Sin indicar'}</Dato>
                 <Dato label="Recepción">{d.fechaRecepcion}</Dato>
               </dl>
               {hayTercero && (
                 <>
                   <h3 style={{ marginTop: 14 }}>Pago a tercero</h3>
                   <dl>
-                    <Dato label="Nombre">{d.terceroNombre}</Dato>
-                    {d.terceroRepresentanteLegal && <Dato label="Rep. legal">{d.terceroRepresentanteLegal}</Dato>}
+                    <Dato label="Persona">{tipoPersona(d.terceroTipoPersona)}</Dato>
+                    <Dato label="Nombre">{nombrePersonaReintegro(d, 'tercero')}</Dato>
+                    {representanteReintegro(d, 'tercero') && <Dato label="Rep. legal">{representanteReintegro(d, 'tercero')}</Dato>}
                     <Dato label="Identificación">{unir(d.terceroTipoDocumento, d.terceroNumeroDocumento)}</Dato>
                   </dl>
                 </>
@@ -82,7 +90,8 @@ export default function ReintegroPreviewModal({ datos: d, documentos, enviando, 
             <section>
               <h3>Cuenta para la transferencia</h3>
               <dl>
-                <Dato label="Titular">{d.titularNombre}</Dato>
+                <Dato label="Titular">{nombrePersonaReintegro(d, 'titular')}</Dato>
+                <Dato label="Persona">{tipoPersona(d.titularTipoPersona)}</Dato>
                 <Dato label="Identificación">{unir(d.titularTipoDocumento, d.titularNumeroDocumento)}</Dato>
                 <Dato label="Banco">{d.banco}</Dato>
                 <Dato label="Cuenta">{unir(d.tipoCuenta, d.numeroCuenta)}</Dato>

@@ -1,23 +1,28 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { SECCIONES_POLITICA, TEXTO_ACEPTACION } from '../../../constants/politicaDatos';
+import useBloquearScroll from '../../../hooks/useBloquearScroll';
 
 /**
  * Autorización de tratamiento de datos personales. Sin aceptarla no se puede diligenciar el formulario.
  * `soloLectura`: para volver a consultar la política después de haberla aceptado.
  */
 export default function TratamientoDatosModal({
-  aceptado, onAceptar, onRechazar, onCerrar, soloLectura = false,
-  secciones = SECCIONES_POLITICA, textoAceptacion = TEXTO_ACEPTACION,
+  aceptado,
+  onAceptar,
+  onRechazar,
+  onCerrar,
+  soloLectura = false,
+  secciones = SECCIONES_POLITICA,
+  textoAceptacion = TEXTO_ACEPTACION,
   subtitulo = 'Lea la política antes de diligenciar el formulario.'
 }) {
   const [marcado, setMarcado] = useState(aceptado);
   const tarjeta = useRef(null);
 
+  useBloquearScroll();
+
   useEffect(() => {
     tarjeta.current?.focus();
-    const previo = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = previo; };
   }, []);
 
   return (
@@ -49,7 +54,9 @@ export default function TratamientoDatosModal({
         <footer className="datos-footer">
           {soloLectura ? (
             <div className="datos-acciones">
-              <button type="button" className="btn-submit btn-inline" onClick={onCerrar}>Cerrar</button>
+              <button type="button" className="btn-submit btn-inline" onClick={onCerrar}>
+                Cerrar
+              </button>
             </div>
           ) : (
             <>
@@ -58,7 +65,9 @@ export default function TratamientoDatosModal({
                 <span>{textoAceptacion}</span>
               </label>
               <div className="datos-acciones">
-                <button type="button" className="btn-admin-header" onClick={onRechazar}>No acepto</button>
+                <button type="button" className="btn-admin-header" onClick={onRechazar}>
+                  No acepto
+                </button>
                 <button
                   type="button"
                   className="btn-submit btn-inline"

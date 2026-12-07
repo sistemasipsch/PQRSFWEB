@@ -1,16 +1,14 @@
 import React, { useEffect } from 'react';
 import { imprimirComprobanteReintegro } from '../../utils/imprimir';
+import useBloquearScroll from '../../hooks/useBloquearScroll';
 
 /** Confirmación de radicación del reintegro (mismo diseño que la confirmación de PQRSF). */
 export default function ReintegroExitosoModal({ radicacion: r, onNueva }) {
+  useBloquearScroll();
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onNueva();
     window.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-    };
+    return () => window.removeEventListener('keydown', onKey);
   }, [onNueva]);
 
   return (
@@ -22,10 +20,12 @@ export default function ReintegroExitosoModal({ radicacion: r, onNueva }) {
 
         <div className="success-badge-icon">&#10003;</div>
 
-        <h2 id="exito-titulo" className="success-title">¡Solicitud de reintegro radicada!</h2>
+        <h2 id="exito-titulo" className="success-title">
+          ¡Solicitud de reintegro radicada!
+        </h2>
         <p className="success-text">
-          Recibimos su solicitud y sus documentos. Una vez validados, se procederá con el trámite correspondiente.
-          Enviamos la confirmación a <strong>{r.pagadorCorreo}</strong>.
+          Recibimos su solicitud y sus documentos. Una vez validados, se procederá con el trámite correspondiente. Enviamos la confirmación
+          a <strong>{r.pagadorCorreo}</strong>.
         </p>
 
         <div className="consecutive-banner">
@@ -35,7 +35,12 @@ export default function ReintegroExitosoModal({ radicacion: r, onNueva }) {
         </div>
 
         <div className="success-actions">
-          <button type="button" className="btn-admin-header" onClick={() => imprimirComprobanteReintegro(r)} title="Abre el comprobante para imprimir o guardar como PDF">
+          <button
+            type="button"
+            className="btn-admin-header"
+            onClick={() => imprimirComprobanteReintegro(r)}
+            title="Abre el comprobante para imprimir o guardar como PDF"
+          >
             Imprimir / Guardar PDF
           </button>
           <button type="button" className="btn-submit btn-inline" onClick={onNueva}>

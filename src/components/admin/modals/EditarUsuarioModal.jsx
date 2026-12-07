@@ -4,26 +4,33 @@ import Field, { Alert } from '../common/Field';
 import Icon from '../common/Icon';
 import { api } from '../../../services/api';
 import useCatalogos from '../../../hooks/useCatalogos';
-import { ROLES } from '../../../utils/permisos';
+import { esSuperAdmin, rolesAsignables, sedesAsignables } from '../../../utils/permisos';
+import FirmaCampos from '../common/FirmaCampos';
+import { firmaDeUsuario } from '../../../constants/firma';
+import SelectorSedes from '../common/SelectorSedes';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
- * Modal para editar la información de un usuario existente.
+ * Modal para editar la información de un usuario existente (incluida su firma de correo).
+ * Un coordinador de sede solo puede asignar sus sedes y no asigna el rol de Super Administrador.
  */
-export default function EditarUsuarioModal({ usuario, accesoToken, onClose, onGuardado, onActualizado, onAccesoExpirado }) {
+export default function EditarUsuarioModal({ user, usuario, onClose, onGuardado, onActualizado }) {
+  const admin = esSuperAdmin(user);
   const [d, setD] = useState({
     nombre: usuario.nombre || '',
     correo: usuario.correo || '',
     cargo: usuario.cargo || '',
     area: usuario.area || '',
-    rol: usuario.rol || 'JEFE_SIAU'
+    sedes: usuario.sedes || [],
+    rol: usuario.rol || 'JEFE_SIAU',
+    firma: firmaDeUsuario(usuario)
   });
 
   const [errores, setErrores] = useState({});
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
-  const { cargos, areas } = useCatalogos();
+  const { cargos, areas, sedes } = useCatalogos();
 
   const esAdminPrincipal = usuario.correo === 'admin@clinicalhouse.co';
 
@@ -34,6 +41,7 @@ export default function EditarUsuarioModal({ usuario, accesoToken, onClose, onGu
     const errs = {};
     if (d.nombre.trim().length < 3) errs.nombre = 'El nombre debe tener al menos 3 caracteres.';
     if (!EMAIL.test(d.correo.trim())) errs.correo = 'El formato del correo no es válido.';
+    if (!admin && !d.sedes.length) errs.sedes = 'Deje al menos una de sus sedes.';
     setErrores(errs);
     if (Object.keys(errs).length) return;
 
@@ -45,15 +53,13 @@ export default function EditarUsuarioModal({ usuario, accesoToken, onClose, onGu
         correo: d.correo.trim().toLowerCase(),
         cargo: d.cargo || null,
         area: d.area, // '' = quitar el área
-        rol: d.rol
-      }, accesoToken);
+        sedes: d.sedes,
+        rol: d.rol,
+        firma: d.firma
+      });
       (onGuardado || onActualizado)?.(actualizado);
     } catch (err) {
-      if (err.motivo === 'ACCESO_REQUERIDO') {
-        onAccesoExpirado(err);
-      } else {
-        setError(err.message || 'Error al actualizar el usuario.');
-      }
+      setError(err.message || 'Error al actualizar el usuario.');
     } finally {
       setGuardando(false);
     }
@@ -68,16 +74,14 @@ export default function EditarUsuarioModal({ usuario, accesoToken, onClose, onGu
     >
       <form onSubmit={guardar} noValidate>
         <div className="tail-modal-body tail-form-grid">
-          {error && <Alert tipo="error" onClose={() => setError('')}>{error}</Alert>}
+          {error && (
+            <Alert tipo="error" onClose={() => setError('')}>
+              {error}
+            </Alert>
+          )}
 
           <Field label="Nombre completo" required error={errores.nombre}>
-            <input
-              type="text"
-              value={d.nombre}
-              onChange={set('nombre')}
-              placeholder="Nombre y apellidos"
-              autoFocus
-            />
+            <input type="text" value={d.nombre} onChange={set('nombre')} placeholder="Nombre y apellidos" autoFocus />
           </Field>
 
           <Field
@@ -99,36 +103,85 @@ export default function EditarUsuarioModal({ usuario, accesoToken, onClose, onGu
             <Field label="Cargo" hint="Se gestionan en Configuración → Cargos">
               <select value={d.cargo} onChange={set('cargo')}>
                 <option value="">Funcionario SIAU (predeterminado)</option>
-                {cargos.filter((c) => c.activo).map((c) => (
-                  <option key={c.id} value={c.nombre}>{c.nombre}</option>
-                ))}
+                {cargos
+                  .filter((c) => c.activo)
+                  .map((c) => (
+                    <option key={c.id} value={c.nombre}>
+                      {c.nombre}
+                    </option>
+                  ))}
               </select>
             </Field>
 
             <Field label="Área">
               <select value={d.area} onChange={set('area')}>
                 <option value="">Sin área</option>
-                {areas.filter((a) => a.activo).map((a) => (
-                  <option key={a.id} value={a.nombre}>{a.nombre}</option>
-                ))}
+                {areas
+                  .filter((a) => a.activo)
+                  .map((a) => (
+                    <option key={a.id} value={a.nombre}>
+                      {a.nombre}
+                    </option>
+                  ))}
               </select>
             </Field>
           </div>
 
           <Field
+            label="Sedes"
+            required={!admin}
+            error={errores.sedes}
+            hint={
+              admin
+                ? 'Puede elegir varias (p. ej. coordinadores). Verá solo las solicitudes de estas sedes y las que llegan sin sede, salvo que su cargo tenga el permiso «Ver todas las sedes».'
+                : 'Solo puede asignar sus sedes.'
+            }
+          >
+            <SelectorSedes sedes={sedesAsignables(user, sedes)} valor={d.sedes} onChange={(v) => setD({ ...d, sedes: v })} />
+          </Field>
+
+          <Field
             label="Rol en el sistema"
             required
-            hint={esAdminPrincipal ? 'La cuenta principal del Super Administrador no puede cambiar de rol.' : 'Define los permisos asignados a este usuario'}
+            hint={
+              esAdminPrincipal
+                ? 'La cuenta principal del Super Administrador no puede cambiar de rol.'
+                : 'Define los permisos asignados a este usuario'
+            }
           >
             <select value={d.rol} onChange={set('rol')} disabled={esAdminPrincipal}>
-              {Object.entries(ROLES).map(([valor, etiqueta]) => (
-                <option key={valor} value={valor}>{etiqueta}</option>
+              {rolesAsignables(user).map(([valor, etiqueta]) => (
+                <option key={valor} value={valor}>
+                  {etiqueta}
+                </option>
               ))}
             </select>
           </Field>
 
-          <div style={{ fontSize: '13px', color: 'var(--tail-text-body)', lineHeight: 1.5, background: '#F8FAFC', padding: '12px 14px', borderRadius: '10px', border: '1px solid var(--tail-stroke-soft)' }}>
-            💡 <strong>Sincronización automática:</strong> Si modifica el nombre de este funcionario, todas las solicitudes PQRSF donde figure como responsable se actualizarán automáticamente con el nuevo nombre.
+          <details>
+            <summary className="tail-cell-sub" style={{ cursor: 'pointer' }}>
+              Firma de correo (con la que responde al ciudadano)
+            </summary>
+            <FirmaCampos
+              usuario={{ nombre: d.nombre, cargo: d.cargo || 'Funcionario SIAU' }}
+              valor={d.firma}
+              onChange={(firma) => setD({ ...d, firma })}
+            />
+          </details>
+
+          <div
+            style={{
+              fontSize: '13px',
+              color: 'var(--tail-text-body)',
+              lineHeight: 1.5,
+              background: '#F8FAFC',
+              padding: '12px 14px',
+              borderRadius: '10px',
+              border: '1px solid var(--tail-stroke-soft)'
+            }}
+          >
+            💡 <strong>Sincronización automática:</strong> Si modifica el nombre de este funcionario, todas las solicitudes PQRSF donde
+            figure como responsable se actualizarán automáticamente con el nuevo nombre.
           </div>
         </div>
 

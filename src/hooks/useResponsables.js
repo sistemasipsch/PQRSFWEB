@@ -8,10 +8,13 @@ export default function useResponsables() {
 
   useEffect(() => {
     let vivo = true;
-    api.listarResponsables()
+    api
+      .listarResponsables()
       .then((lista) => vivo && setResponsables(lista || []))
       .catch((e) => vivo && setError(e.message));
-    return () => { vivo = false; };
+    return () => {
+      vivo = false;
+    };
   }, []);
 
   return { responsables, nombres: responsables.map((r) => r.nombre), error };

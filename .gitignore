@@ -7,6 +7,8 @@ node_modules/
 dist/
 dist-ssr/
 *.local
+# Paquetes .zip para subir a Hostinger (se generan desde dist/)
+*.zip
 
 # Variables de entorno locales
 .env
@@ -14,7 +16,6 @@ dist-ssr/
 .env.development.local
 .env.test.local
 .env.production.local
-!.env.example
 
 # Logs
 npm-debug.log*

@@ -1,42 +1,41 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import PublicFooter from './components/layout/PublicFooter';
 import PqrsfForm from './components/form/PqrsfForm';
 import ReintegroForm from './components/reintegro/ReintegroForm';
+import EncuestaForm from './components/encuesta/EncuestaForm';
 import AdminLoginPage from './components/auth/AdminLoginPage';
-import AdminDashboard from './components/admin/AdminDashboard';
 import useSession from './hooks/useSession';
 import useRuta from './hooks/useRuta';
 
+// El panel (con las gráficas) se descarga solo al entrar a /gestion: los formularios públicos cargan más rápido.
+const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard'));
+
+/** Mientras se descarga el panel: su mismo color de fondo (evita el destello blanco al entrar a /gestion). */
+const FondoPanel = () => <div style={{ minHeight: '100vh', background: '#f7f8fa' }} aria-busy="true" />;
+
+const FORMULARIOS = {
+  pqrsf: PqrsfForm,
+  reintegros: ReintegroForm,
+  satisfaccion: EncuestaForm
+};
+
 /**
  * Raíz de la aplicación:
- *  - "/"              → formulario público de PQRSF
- *  - "/reintegros"    → formulario público de solicitud de reintegro
- *  - "/gestion-siau"  → acceso (si no hay sesión) o panel administrativo
+ *  - /pqrsf         → formulario público de PQRSF
+ *  - /reintegros    → formulario público de solicitud de reintegro
+ *  - /satisfaccion  → encuesta pública de satisfacción
+ *  - /gestion       → acceso (si no hay sesión) o panel administrativo SIAU
  */
 export default function App() {
   const { ruta, irA } = useRuta();
   const { usuario, guardar, cerrar } = useSession();
   const [avisoLogin, setAvisoLogin] = useState('');
 
-  const cerrarSesion = (aviso = '') => {
-    cerrar();
-    setAvisoLogin(typeof aviso === 'string' ? aviso : '');
-    irA('panel');
-  };
-
-  if (ruta === 'publico') {
+  const Formulario = FORMULARIOS[ruta];
+  if (Formulario) {
     return (
       <div className="app-container">
-        <PqrsfForm />
-        <PublicFooter />
-      </div>
-    );
-  }
-
-  if (ruta === 'reintegro') {
-    return (
-      <div className="app-container">
-        <ReintegroForm />
+        <Formulario />
         <PublicFooter />
       </div>
     );
@@ -47,10 +46,23 @@ export default function App() {
       <AdminLoginPage
         key={avisoLogin}
         aviso={avisoLogin}
-        onLoginSuccess={(sesion) => { setAvisoLogin(''); guardar(sesion); }}
+        onLoginSuccess={(sesion) => {
+          setAvisoLogin('');
+          guardar(sesion);
+        }}
       />
     );
   }
 
-  return <AdminDashboard user={usuario} onUserUpdate={guardar} onLogout={cerrarSesion} />;
+  const cerrarSesion = (aviso = '') => {
+    cerrar();
+    setAvisoLogin(typeof aviso === 'string' ? aviso : '');
+    irA('gestion');
+  };
+
+  return (
+    <Suspense fallback={<FondoPanel />}>
+      <AdminDashboard user={usuario} onUserUpdate={guardar} onLogout={cerrarSesion} />
+    </Suspense>
+  );
 }

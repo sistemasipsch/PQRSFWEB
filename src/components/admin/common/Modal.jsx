@@ -1,9 +1,11 @@
 import React, { useEffect } from 'react';
 import Icon from './Icon';
+import useBloquearScroll from '../../../hooks/useBloquearScroll';
 
 /** Modal base del panel. Se cierra con Escape o clic fuera. */
 /** `className="tail-modal-fit"`: la ventana se ajusta a la pantalla sin barra de desplazamiento. */
 export default function Modal({ title, subtitle, onClose, children, footer, width = 640, className = '' }) {
+  useBloquearScroll();
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose?.();
     window.addEventListener('keydown', onKey);

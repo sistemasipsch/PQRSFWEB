@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { MEDIOS_RESPUESTA } from '../../../constants/pqrsf';
 import '../../../styles/form-preview.css';
+import useBloquearScroll from '../../../hooks/useBloquearScroll';
 
 const Dato = ({ label, children }) => (
   <div className="sp-dato">
@@ -13,20 +14,18 @@ const nombre = (...partes) => partes.filter(Boolean).join(' ');
 
 /** Vista preliminar de la solicitud que el ciudadano revisa antes de radicar. */
 export default function SolicitudPreviewModal({ datos: d, archivos, enviando, onEditar, onConfirmar }) {
+  useBloquearScroll();
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && !enviando && onEditar();
     window.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-    };
+    return () => window.removeEventListener('keydown', onKey);
   }, [enviando, onEditar]);
 
-
   const destino =
-    d.medioRespuesta === 'A' ? nombre(d.respDireccion, d.respBarrio && `· ${d.respBarrio}`, d.respMunicipio && `· ${d.respMunicipio}`)
-      : d.medioRespuesta === 'B' ? nombre(d.respPaisCel, d.respCelular, d.respTelefono && `/ ${d.respTelefono}`)
+    d.medioRespuesta === 'A'
+      ? nombre(d.respDireccion, d.respBarrio && `· ${d.respBarrio}`, d.respMunicipio && `· ${d.respMunicipio}`)
+      : d.medioRespuesta === 'B'
+        ? nombre(d.respPaisCel, d.respCelular, d.respTelefono && `/ ${d.respTelefono}`)
         : d.respCorreo || d.famEmail;
 
   return (
@@ -76,6 +75,7 @@ export default function SolicitudPreviewModal({ datos: d, archivos, enviando, on
                 <Dato label="Correo">{d.pacEmail}</Dato>
                 <Dato label="EPS · régimen">{nombre(d.pacEntidad, d.pacRegimen && `· ${d.pacRegimen}`)}</Dato>
                 <Dato label="Población">{d.pacPoblacion}</Dato>
+                <Dato label="Sede">{d.sede || 'Sin indicar'}</Dato>
               </dl>
             </section>
           </div>
@@ -94,7 +94,10 @@ export default function SolicitudPreviewModal({ datos: d, archivos, enviando, on
               {archivos.length ? (
                 <ul className="sp-adjuntos">
                   {archivos.map((a) => (
-                    <li key={a.name}><span>{a.name}</span><small>{a.size}</small></li>
+                    <li key={a.name}>
+                      <span>{a.name}</span>
+                      <small>{a.size}</small>
+                    </li>
                   ))}
                 </ul>
               ) : (

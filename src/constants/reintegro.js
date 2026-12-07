@@ -1,5 +1,7 @@
 // Catálogos y textos del formulario público de Solicitud de reintegro (/reintegros)
 import { hoyISO } from './formulario';
+import { nombreCompleto } from '../utils/format';
+import { nombreValido } from '../utils/validacion';
 
 export const TIPOS_DOCUMENTO_REINTEGRO = [
   'Cédula de ciudadanía',
@@ -12,13 +14,25 @@ export const TIPOS_DOCUMENTO_REINTEGRO = [
 
 export const TIPOS_CUENTA = ['Ahorros', 'Corriente'];
 
+/** Tipo de persona de quien pagó, del tercero y del titular de la cuenta (valores que espera el backend). */
+export const TIPO_PERSONA = { NATURAL: 'NATURAL', JURIDICA: 'JURIDICA' };
+export const OPCIONES_TIPO_PERSONA = [
+  { valor: TIPO_PERSONA.NATURAL, etiqueta: 'Persona natural' },
+  { valor: TIPO_PERSONA.JURIDICA, etiqueta: 'Persona jurídica' }
+];
+
 /** Documentos soporte: `campo` es el nombre del archivo en el envío y `tipo` el código que guarda el backend. */
 export const DOCUMENTOS_REINTEGRO = [
   { campo: 'docCedula', tipo: 'CEDULA', label: 'Cédula de ciudadanía', requerido: true },
   { campo: 'docRut', tipo: 'RUT', label: 'Copia del RUT del solicitante o tercero', requerido: false },
   { campo: 'docSoportePago', tipo: 'SOPORTE_PAGO', label: 'Soporte de pago legible', requerido: true },
   { campo: 'docPoder', tipo: 'PODER', label: 'Poder (en caso de apoderado)', requerido: false },
-  { campo: 'docCertificacionBancaria', tipo: 'CERTIFICACION_BANCARIA', label: 'Certificación bancaria (no superior a 30 días)', requerido: true }
+  {
+    campo: 'docCertificacionBancaria',
+    tipo: 'CERTIFICACION_BANCARIA',
+    label: 'Certificación bancaria (no superior a 30 días)',
+    requerido: true
+  }
 ];
 
 export const etiquetaDocumento = (tipo) =>
@@ -28,7 +42,9 @@ export const etiquetaDocumento = (tipo) =>
     SOPORTE_PAGO: 'Soporte de pago',
     PODER: 'Poder',
     CERTIFICACION_BANCARIA: 'Certificación bancaria'
-  })[tipo] || tipo || 'Documento';
+  })[tipo] ||
+  tipo ||
+  'Documento';
 
 export const DOCUMENTO_REINTEGRO = {
   maxBytes: 10 * 1024 * 1024,
@@ -86,23 +102,46 @@ export const DECLARACION_TERMINOS =
 export const crearReintegroInicial = () => ({
   fechaRecepcion: hoyISO(),
   // 1. Quien realizó el pago
-  pagadorNombre: '',
-  pagadorRepresentanteLegal: '',
+  pagadorTipoPersona: TIPO_PERSONA.NATURAL,
+  pagadorPrimerApellido: '',
+  pagadorSegundoApellido: '',
+  pagadorPrimerNombre: '',
+  pagadorSegundoNombre: '',
+  pagadorRazonSocial: '',
+  pagadorRepPrimerApellido: '',
+  pagadorRepSegundoApellido: '',
+  pagadorRepPrimerNombre: '',
+  pagadorRepSegundoNombre: '',
   pagadorTipoDocumento: TIPOS_DOCUMENTO_REINTEGRO[0],
   pagadorNumeroDocumento: '',
   pagadorCorreo: '',
   pagadorTelefono: '',
+  pagadorPaisTel: '+57', // indicativo elegido con la bandera (se envía junto al número)
   // 2. Transacción
+  sede: '', // opcional: vacío = «Sin sede», la asigna el SIAU
   servicioAdquirido: '',
   numeroFactura: '',
   motivo: '',
   // 3. Tercero
-  terceroNombre: '',
-  terceroRepresentanteLegal: '',
+  terceroTipoPersona: TIPO_PERSONA.NATURAL,
+  terceroPrimerApellido: '',
+  terceroSegundoApellido: '',
+  terceroPrimerNombre: '',
+  terceroSegundoNombre: '',
+  terceroRazonSocial: '',
+  terceroRepPrimerApellido: '',
+  terceroRepSegundoApellido: '',
+  terceroRepPrimerNombre: '',
+  terceroRepSegundoNombre: '',
   terceroTipoDocumento: TIPOS_DOCUMENTO_REINTEGRO[0],
   terceroNumeroDocumento: '',
   // 4. Forma de pago
-  titularNombre: '',
+  titularTipoPersona: TIPO_PERSONA.NATURAL,
+  titularPrimerApellido: '',
+  titularSegundoApellido: '',
+  titularPrimerNombre: '',
+  titularSegundoNombre: '',
+  titularRazonSocial: '',
   titularTipoDocumento: TIPOS_DOCUMENTO_REINTEGRO[0],
   titularNumeroDocumento: '',
   banco: '',
@@ -111,3 +150,49 @@ export const crearReintegroInicial = () => ({
   // Aceptación
   aceptaTerminos: false
 });
+
+const esJuridica = (d, prefijo) => d[`${prefijo}TipoPersona`] === TIPO_PERSONA.JURIDICA;
+const PARTES = ['PrimerApellido', 'SegundoApellido', 'PrimerNombre', 'SegundoNombre'];
+
+/** Nombre completo (persona natural) o razón social (persona jurídica) de 'pagador', 'tercero' o 'titular'. */
+export const nombrePersonaReintegro = (d, prefijo) =>
+  esJuridica(d, prefijo) ? (d[`${prefijo}RazonSocial`] || '').trim() : nombreCompleto(d, prefijo);
+
+/** Representante legal (solo personas jurídicas). */
+export const representanteReintegro = (d, prefijo) => (esJuridica(d, prefijo) ? nombreCompleto(d, `${prefijo}Rep`) : '');
+
+/** Copia de los datos sin los campos que no aplican al tipo de persona elegido (lo que se envía al backend). */
+export const datosSegunTipoPersona = (d) => {
+  const limpio = { ...d };
+  ['pagador', 'tercero', 'titular'].forEach((p) => {
+    const sobran = esJuridica(d, p) ? PARTES : ['RazonSocial', ...PARTES.map((x) => `Rep${x}`)];
+    sobran.forEach((c) => {
+      if (`${p}${c}` in limpio) limpio[`${p}${c}`] = '';
+    });
+  });
+  return limpio;
+};
+
+/** ¿Se diligenció algún dato del tercero? (la sección 3 es opcional). */
+export const hayTerceroReintegro = (d) => {
+  const t = datosSegunTipoPersona(d);
+  return ['RazonSocial', 'NumeroDocumento', ...PARTES, ...PARTES.map((p) => `Rep${p}`)].some((c) => (t[`tercero${c}`] || '').trim());
+};
+
+/** Valida el nombre por partes: devuelve el mensaje del primer problema, o null. */
+const validarNombre = (d, prefijo, de) => {
+  const etiquetas = { PrimerApellido: 'el primer apellido', SegundoApellido: 'el segundo apellido', PrimerNombre: 'el primer nombre' };
+  for (const [parte, texto] of Object.entries(etiquetas)) {
+    if (!(d[`${prefijo}${parte}`] || '').trim()) return `Ingrese ${texto} ${de}.`;
+  }
+  const invalida = PARTES.find((p) => (d[`${prefijo}${p}`] || '').trim() && !nombreValido(d[`${prefijo}${p}`]));
+  return invalida ? `Revise el nombre ${de}: solo se permiten letras.` : null;
+};
+
+/** Valida una persona del reintegro según su tipo; `conRepresentante` si lleva representante legal (opcional). */
+export const validarPersonaReintegro = (d, prefijo, de, conRepresentante) => {
+  if (!esJuridica(d, prefijo)) return validarNombre(d, prefijo, de);
+  if (!(d[`${prefijo}RazonSocial`] || '').trim()) return `Ingrese la razón social ${de}.`;
+  const hayRep = PARTES.some((p) => (d[`${prefijo}Rep${p}`] || '').trim());
+  return conRepresentante && hayRep ? validarNombre(d, `${prefijo}Rep`, `del representante legal ${de}`) : null;
+};

@@ -5,7 +5,7 @@
  */
 export const VERSION_POLITICA_DATOS = '2026-11-19';
 
-export const RESPONSABLE = {
+const RESPONSABLE = {
   nombre: 'IPS Clinical House',
   correo: 'siau@clinicalhouse.co',
   web: 'clinicalhouse.co'

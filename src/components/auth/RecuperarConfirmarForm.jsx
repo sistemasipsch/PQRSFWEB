@@ -52,12 +52,24 @@ export default function RecuperarConfirmarForm({ correo, onRestablecido, onVolve
 
       <div className="login-field">
         <label htmlFor="rec-nueva">Nueva contraseña</label>
-        <PasswordInput id="rec-nueva" value={nueva} onChange={setNueva} placeholder={`Mínimo ${MIN_PASSWORD} caracteres`} autoComplete="new-password" />
+        <PasswordInput
+          id="rec-nueva"
+          value={nueva}
+          onChange={setNueva}
+          placeholder={`Mínimo ${MIN_PASSWORD} caracteres`}
+          autoComplete="new-password"
+        />
       </div>
 
       <div className="login-field">
         <label htmlFor="rec-confirmar">Confirmar contraseña</label>
-        <PasswordInput id="rec-confirmar" value={confirmar} onChange={setConfirmar} placeholder="Repite la contraseña" autoComplete="new-password" />
+        <PasswordInput
+          id="rec-confirmar"
+          value={confirmar}
+          onChange={setConfirmar}
+          placeholder="Repite la contraseña"
+          autoComplete="new-password"
+        />
       </div>
 
       <button type="submit" className="login-btn" disabled={cargando}>
@@ -65,7 +77,9 @@ export default function RecuperarConfirmarForm({ correo, onRestablecido, onVolve
       </button>
 
       <div className="login-links">
-        <button type="button" className="login-link accent" onClick={onVolver}>&larr; Cancelar y volver</button>
+        <button type="button" className="login-link accent" onClick={onVolver}>
+          &larr; Cancelar y volver
+        </button>
       </div>
     </form>
   );

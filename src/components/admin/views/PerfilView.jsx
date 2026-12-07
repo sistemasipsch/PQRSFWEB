@@ -5,10 +5,12 @@ import { api } from '../../../services/api';
 import { iniciales } from '../../../utils/format';
 import { rolLabel } from '../../../utils/permisos';
 import useCatalogos from '../../../hooks/useCatalogos';
+import FirmaCampos from '../common/FirmaCampos';
+import { FIRMA_VACIA } from '../../../constants/firma';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** Mi perfil: nombre, correo de acceso, cargo y contraseña. */
+/** Mi perfil: nombre, correo de acceso, cargo, contraseña y firma de correo. */
 export default function PerfilView({ user, onUserUpdate }) {
   const [datos, setDatos] = useState({ nombre: user?.nombre || '', correo: user?.correo || '', cargo: user?.cargo || '' });
   const [pass, setPass] = useState({ nuevo: '', confirmar: '' });
@@ -17,6 +19,26 @@ export default function PerfilView({ user, onUserUpdate }) {
   const [mensaje, setMensaje] = useState(null);
   const [guardando, setGuardando] = useState(false);
   const { cargos } = useCatalogos();
+  const firmaGuardada = { ...FIRMA_VACIA, ...(user?.firma || {}) };
+  const [firma, setFirma] = useState(firmaGuardada);
+  const [guardandoFirma, setGuardandoFirma] = useState(false);
+  const cambiosFirma = Object.keys(FIRMA_VACIA).some((k) => (firma[k] || '').trim() !== (firmaGuardada[k] || '').trim());
+
+  // La firma no pide la contraseña actual: solo cambia cómo se firman las respuestas al ciudadano
+  const guardarFirma = async () => {
+    setGuardandoFirma(true);
+    setMensaje(null);
+    try {
+      const sesion = await api.actualizarFirma(firma);
+      onUserUpdate({ ...user, ...sesion, token: undefined });
+      setFirma({ ...FIRMA_VACIA, ...(sesion.firma || {}) });
+      setMensaje({ tipo: 'exito', texto: 'Firma de correo guardada.' });
+    } catch (err) {
+      setMensaje({ tipo: 'error', texto: err.message });
+    } finally {
+      setGuardandoFirma(false);
+    }
+  };
 
   const cambiosDatos =
     datos.nombre.trim() !== (user?.nombre || '') ||
@@ -62,14 +84,16 @@ export default function PerfilView({ user, onUserUpdate }) {
         <span className="tail-user-avatar xl">{iniciales(datos.nombre || user?.nombre)}</span>
         <h3>{user?.nombre}</h3>
         <p>{user?.cargo || 'Funcionario SIAU'}</p>
-        <span className={`tail-role-pill ${user?.rol === 'SUPER_ADMIN' ? 'admin' : ''}`}>
-          {rolLabel(user?.rol)}
-        </span>
+        <span className={`tail-role-pill ${user?.rol === 'SUPER_ADMIN' ? 'admin' : ''}`}>{rolLabel(user?.rol)}</span>
         <div className="tail-profile-mail">{user?.correo}</div>
       </section>
 
       <div className="tail-profile-forms">
-        {mensaje && <Alert tipo={mensaje.tipo} onClose={() => setMensaje(null)}>{mensaje.texto}</Alert>}
+        {mensaje && (
+          <Alert tipo={mensaje.tipo} onClose={() => setMensaje(null)}>
+            {mensaje.texto}
+          </Alert>
+        )}
 
         <section className="tail-chart-card">
           <div className="tail-chart-header-left" style={{ marginBottom: 16 }}>
@@ -79,20 +103,50 @@ export default function PerfilView({ user, onUserUpdate }) {
           <div className="tail-form-grid">
             <div className="tail-form-row">
               <Field label="Nombre completo" required error={errores.nombre}>
-                <input type="text" value={datos.nombre} onChange={(e) => setDatos({ ...datos, nombre: e.target.value })} placeholder="Escribe tu nombre completo" />
+                <input
+                  type="text"
+                  value={datos.nombre}
+                  onChange={(e) => setDatos({ ...datos, nombre: e.target.value })}
+                  placeholder="Escribe tu nombre completo"
+                />
               </Field>
               <Field label="Cargo">
                 <select value={datos.cargo} onChange={(e) => setDatos({ ...datos, cargo: e.target.value })}>
                   {datos.cargo && !cargos.some((c) => c.nombre === datos.cargo) && <option value={datos.cargo}>{datos.cargo}</option>}
-                  {cargos.filter((c) => c.activo || c.nombre === datos.cargo).map((c) => (
-                    <option key={c.id} value={c.nombre} disabled={!c.activo}>{c.nombre}</option>
-                  ))}
+                  {cargos
+                    .filter((c) => c.activo || c.nombre === datos.cargo)
+                    .map((c) => (
+                      <option key={c.id} value={c.nombre} disabled={!c.activo}>
+                        {c.nombre}
+                      </option>
+                    ))}
                 </select>
               </Field>
             </div>
             <Field label="Correo / usuario de acceso" required error={errores.correo}>
-              <input type="email" value={datos.correo} onChange={(e) => setDatos({ ...datos, correo: e.target.value })} placeholder="nombre@clinicalhouse.co" />
+              <input
+                type="email"
+                value={datos.correo}
+                onChange={(e) => setDatos({ ...datos, correo: e.target.value })}
+                placeholder="nombre@clinicalhouse.co"
+              />
             </Field>
+          </div>
+        </section>
+
+        <section className="tail-chart-card">
+          <div className="tail-chart-header-left" style={{ marginBottom: 16 }}>
+            <h3>Firma de correo</h3>
+            <p>
+              Con esta firma salen las respuestas que usted envía al ciudadano. Lo que deje vacío usa su nombre y cargo y los datos
+              institucionales.
+            </p>
+          </div>
+          <FirmaCampos usuario={user} valor={firma} onChange={setFirma} />
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 12 }}>
+            <button type="button" className="tail-btn-primary" onClick={guardarFirma} disabled={!cambiosFirma || guardandoFirma}>
+              {guardandoFirma ? 'Guardando…' : 'Guardar firma'}
+            </button>
           </div>
         </section>
 
@@ -103,17 +157,35 @@ export default function PerfilView({ user, onUserUpdate }) {
           </div>
           <div className="tail-form-row">
             <Field label="Nueva contraseña" error={errores.nuevo} hint="Mínimo 8 caracteres">
-              <PasswordField value={pass.nuevo} onChange={(e) => setPass({ ...pass, nuevo: e.target.value })} placeholder="Escribe la nueva contraseña" />
+              <PasswordField
+                value={pass.nuevo}
+                onChange={(e) => setPass({ ...pass, nuevo: e.target.value })}
+                placeholder="Escribe la nueva contraseña"
+              />
             </Field>
             <Field label="Confirmar nueva contraseña" error={errores.confirmar}>
-              <PasswordField value={pass.confirmar} onChange={(e) => setPass({ ...pass, confirmar: e.target.value })} placeholder="Repite la nueva contraseña" />
+              <PasswordField
+                value={pass.confirmar}
+                onChange={(e) => setPass({ ...pass, confirmar: e.target.value })}
+                placeholder="Repite la nueva contraseña"
+              />
             </Field>
           </div>
         </section>
 
         <section className="tail-chart-card tail-profile-save">
-          <Field label="Contraseña actual" required error={errores.actual} hint="Por seguridad, confirme su contraseña para guardar cualquier cambio.">
-            <PasswordField value={passwordActual} onChange={(e) => setPasswordActual(e.target.value)} placeholder="Escribe tu contraseña actual" autoComplete="current-password" />
+          <Field
+            label="Contraseña actual"
+            required
+            error={errores.actual}
+            hint="Por seguridad, confirme su contraseña para guardar cualquier cambio."
+          >
+            <PasswordField
+              value={passwordActual}
+              onChange={(e) => setPasswordActual(e.target.value)}
+              placeholder="Escribe tu contraseña actual"
+              autoComplete="current-password"
+            />
           </Field>
           <button type="submit" className="tail-btn-primary" disabled={!hayCambios || guardando}>
             {guardando ? 'Guardando…' : 'Guardar cambios'}

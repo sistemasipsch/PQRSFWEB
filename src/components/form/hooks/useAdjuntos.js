@@ -4,8 +4,7 @@ import { formatearBytes } from '../../../utils/format';
 
 const extension = (nombre) => nombre.substring(nombre.lastIndexOf('.')).toLowerCase();
 
-const tipoArchivo = (ext) =>
-  ['.jpg', '.jpeg', '.png'].includes(ext) ? 'image' : ext === '.pdf' ? 'pdf' : 'word';
+const tipoArchivo = (ext) => (['.jpg', '.jpeg', '.png'].includes(ext) ? 'image' : ext === '.pdf' ? 'pdf' : 'word');
 
 /**
  * Manejo de adjuntos del formulario: valida cantidad, formato y el máximo
@@ -41,7 +40,9 @@ export default function useAdjuntos() {
 
     const invalido = nuevos.find((f) => !ADJUNTOS.extensiones.includes(extension(f.name)));
     if (invalido) {
-      setError(`El archivo "${invalido.name}" no es compatible. Formatos permitidos: Word (.doc, .docx), PDF (.pdf), Imágenes (.jpg, .jpeg, .png).`);
+      setError(
+        `El archivo "${invalido.name}" no es compatible. Formatos permitidos: Word (.doc, .docx), PDF (.pdf), Imágenes (.jpg, .jpeg, .png).`
+      );
       return;
     }
 

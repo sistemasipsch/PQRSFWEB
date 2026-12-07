@@ -6,7 +6,10 @@ export function SlaBadge({ pqrsf }) {
   const nivel = (pqrsf?.nivelSemaforo || 'VERDE').toLowerCase();
   const texto = pqrsf?.tiempoRespuestaTexto || '—';
   return (
-    <span className={`tail-sla-pill ${nivel}`} title={pqrsf?.fechaLimite ? `Fecha límite: ${new Date(pqrsf.fechaLimite).toLocaleString('es-CO')}` : undefined}>
+    <span
+      className={`tail-sla-pill ${nivel}`}
+      title={pqrsf?.fechaLimite ? `Fecha límite: ${new Date(pqrsf.fechaLimite).toLocaleString('es-CO')}` : undefined}
+    >
       <span className={`tail-sla-dot ${nivel}`} />
       {texto}
     </span>

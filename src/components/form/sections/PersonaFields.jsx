@@ -1,6 +1,6 @@
 import React from 'react';
-import { EmailField, FormGroup, SelectField, TextField } from '../fields/FormFields';
-import CountryPhonePicker from '../fields/CountryPhonePicker';
+import { EmailField, SelectField, TextField } from '../fields/FormFields';
+import CampoTelefono from '../fields/CampoTelefono';
 import { TIPOS_DOCUMENTO } from '../../../constants/formulario';
 import { bloquearNoNumericos } from '../../../utils/validacion';
 
@@ -42,16 +42,15 @@ export default function PersonaFields({ prefijo, etiquetaTelefono, form }) {
 
       <div className="form-row grid-2">
         <TextField name={n('Direccion')} label="Dirección Domicilio" required placeholder="Ej. Calle 10 # 5-20, Barrio Centro" {...props} />
-        <FormGroup id={n('Telefono')} label={etiquetaTelefono} required>
-          <CountryPhonePicker
-            id={n('Telefono')}
-            name={n('Telefono')}
-            paisCodigo={datos[n('PaisTel')]}
-            onPaisChange={(codigo) => setCampo(n('PaisTel'), codigo)}
-            value={datos[n('Telefono')]}
-            onChange={onTelefono(n('Telefono'))}
-          />
-        </FormGroup>
+        <CampoTelefono
+          id={n('Telefono')}
+          label={etiquetaTelefono}
+          required
+          paisCodigo={datos[n('PaisTel')]}
+          onPaisChange={(codigo) => setCampo(n('PaisTel'), codigo)}
+          value={datos[n('Telefono')]}
+          onValor={(v) => setCampo(n('Telefono'), v)}
+        />
       </div>
     </>
   );

@@ -1,4 +1,4 @@
-# Hostinger (Apache/LiteSpeed): las rutas de la aplicación (/gestion-siau, /admin, ...)
+# Hostinger (Apache/LiteSpeed): las rutas de la aplicación (/pqrsf, /reintegros, /satisfaccion, /gestion)
 # siempre cargan index.html; los archivos que existen se sirven normalmente.
 <IfModule mod_rewrite.c>
   RewriteEngine On

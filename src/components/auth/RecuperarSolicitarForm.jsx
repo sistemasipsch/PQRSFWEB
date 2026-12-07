@@ -43,7 +43,9 @@ export default function RecuperarSolicitarForm({ correoInicial = '', onEnviado, 
       </button>
 
       <div className="login-links">
-        <button type="button" className="login-link accent" onClick={onVolver}>&larr; Volver al inicio de sesión</button>
+        <button type="button" className="login-link accent" onClick={onVolver}>
+          &larr; Volver al inicio de sesión
+        </button>
       </div>
     </form>
   );

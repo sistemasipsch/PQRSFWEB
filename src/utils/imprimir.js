@@ -8,7 +8,7 @@ import { MEDIOS_RESPUESTA, NIVELES_RIESGO, estadoLabel } from '../constants/pqrs
 
 const AZUL = '#1062EA';
 
-export const esc = (v) =>
+const esc = (v) =>
   String(v ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -63,8 +63,6 @@ const ESTILOS = `
   .traza th { text-align: left; font-size: 8pt; color: #6B7280; text-transform: uppercase; letter-spacing: .4px; padding: 5px 6px; background: #F3F4F6; }
   .traza td { padding: 5px 6px; border-bottom: 1px solid #F3F4F6; vertical-align: top; font-size: 9pt; }
   .traza tr { page-break-inside: avoid; }
-  .firmas { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 34px; page-break-inside: avoid; }
-  .firmas div { border-top: 1px solid #111827; padding-top: 4px; font-size: 8.5pt; color: #4B5563; text-align: center; }
   .foot { margin-top: 18px; padding-top: 8px; border-top: 1px solid #E5E7EB; font-size: 7.8pt; color: #6B7280; text-align: center; line-height: 1.5; }
   .radicado { margin: 8px auto 14px; max-width: 120mm; text-align: center; border: 1.5px solid ${AZUL}; border-radius: 10px; padding: 12px; }
   .radicado span { display: block; font-size: 8.5pt; text-transform: uppercase; letter-spacing: .6px; color: #6B7280; }
@@ -75,7 +73,7 @@ const ESTILOS = `
 `;
 
 /** Abre el diálogo de impresión con el documento dado. */
-export function imprimirDocumento({ titulo, cuerpo }) {
+function imprimirDocumento({ titulo, cuerpo }) {
   const iframe = document.createElement('iframe');
   iframe.setAttribute('aria-hidden', 'true');
   Object.assign(iframe.style, { position: 'fixed', right: '0', bottom: '0', width: '0', height: '0', border: '0', visibility: 'hidden' });
@@ -101,9 +99,20 @@ export function imprimirDocumento({ titulo, cuerpo }) {
     setTimeout(lanzar, 50);
   } else {
     let faltan = pendientes.length;
-    const listo = () => { faltan -= 1; if (faltan <= 0) lanzar(); };
-    pendientes.forEach((i) => { i.onload = listo; i.onerror = listo; });
-    setTimeout(() => { if (faltan > 0) { faltan = 0; lanzar(); } }, 2500);
+    const listo = () => {
+      faltan -= 1;
+      if (faltan <= 0) lanzar();
+    };
+    pendientes.forEach((i) => {
+      i.onload = listo;
+      i.onerror = listo;
+    });
+    setTimeout(() => {
+      if (faltan > 0) {
+        faltan = 0;
+        lanzar();
+      }
+    }, 2500);
   }
 }
 
@@ -171,7 +180,7 @@ export function imprimirComprobante(r) {
 // ---------------------------------------------------------------------------
 // Reporte completo de una PQRSF (panel administrativo)
 // ---------------------------------------------------------------------------
-export function imprimirReportePqrsf(p, user) {
+export function imprimirReportePqrsf(p) {
   const nivel = NIVELES_RIESGO[p.nivelRiesgo] || NIVELES_RIESGO.SIMPLE;
   const medio = p.medioRespuesta || 'C';
   const trazas = [...(p.trazas || [])].sort((a, b) => new Date(a.fechaRegistro) - new Date(b.fechaRegistro));
@@ -236,25 +245,29 @@ export function imprimirReportePqrsf(p, user) {
 
     <section>
       <h2>5. Documentos adjuntos (${p.adjuntos?.length || 0})</h2>
-      ${p.adjuntos?.length
-        ? `<table class="kv">${p.adjuntos.map((a, i) => `<tr><td class="k">Adjunto ${i + 1}</td><td>${esc(a.nombreOriginal)}</td></tr>`).join('')}</table>`
-        : '<div style="color:#6B7280;font-size:9.5pt;">Sin documentos adjuntos.</div>'}
+      ${
+        p.adjuntos?.length
+          ? `<table class="kv">${p.adjuntos.map((a, i) => `<tr><td class="k">Adjunto ${i + 1}</td><td>${esc(a.nombreOriginal)}</td></tr>`).join('')}</table>`
+          : '<div style="color:#6B7280;font-size:9.5pt;">Sin documentos adjuntos.</div>'
+      }
     </section>
 
     <h2>6. Trazabilidad (${trazas.length} movimiento${trazas.length === 1 ? '' : 's'})</h2>
     <table class="traza">
       <thead><tr><th style="width:21%">Fecha</th><th style="width:20%">Movimiento</th><th style="width:21%">Usuario</th><th>Observación</th></tr></thead>
       <tbody>
-        ${trazas.length
-          ? trazas.map((t) => `<tr><td>${esc(fechaHora(t.fechaRegistro))}</td><td>${movimiento(t)}</td><td>${esc(t.usuarioResponsable)}</td><td>${esc(t.observacion || '')}</td></tr>`).join('')
-          : '<tr><td colspan="4" style="color:#6B7280;">Sin movimientos registrados.</td></tr>'}
+        ${
+          trazas.length
+            ? trazas
+                .map(
+                  (t) =>
+                    `<tr><td>${esc(fechaHora(t.fechaRegistro))}</td><td>${movimiento(t)}</td><td>${esc(t.usuarioResponsable)}</td><td>${esc(t.observacion || '')}</td></tr>`
+                )
+                .join('')
+            : '<tr><td colspan="4" style="color:#6B7280;">Sin movimientos registrados.</td></tr>'
+        }
       </tbody>
     </table>
-
-    <div class="firmas">
-      <div>Elaboró: ${esc(user?.nombre || '')}<br/>${esc(user?.cargo || '')}</div>
-      <div>Revisó / Aprobó</div>
-    </div>
 
     <div class="foot">
       IPS Clinical House · Servicio de Información y Atención al Usuario (SIAU) · siau@clinicalhouse.co<br/>
@@ -300,7 +313,9 @@ const seccionesReintegro = (r, { cuentaCompleta }) => {
       ])}
       <div class="box" style="margin-top:6px">${esc(r.motivo)}</div>
     </section>
-    ${hayTercero ? `
+    ${
+      hayTercero
+        ? `
     <section>
       <h2>Pago a tercero autorizado</h2>
       ${kv([
@@ -308,7 +323,9 @@ const seccionesReintegro = (r, { cuentaCompleta }) => {
         r.terceroRepresentanteLegal && ['Representante legal', esc(r.terceroRepresentanteLegal)],
         ['Identificación', `${esc(r.terceroTipoDocumento || '')} ${esc(r.terceroNumeroDocumento || '—')}`]
       ])}
-    </section>` : ''}
+    </section>`
+        : ''
+    }
     <section>
       <h2>Cuenta para la transferencia</h2>
       ${kv([

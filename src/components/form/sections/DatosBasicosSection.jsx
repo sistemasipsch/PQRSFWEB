@@ -1,5 +1,6 @@
 import React from 'react';
 import PersonaFields from './PersonaFields';
+import CampoSede from '../fields/CampoSede';
 import { SelectField, TextField } from '../fields/FormFields';
 import { POBLACIONES, REGIMENES, hoyISO } from '../../../constants/formulario';
 
@@ -16,9 +17,19 @@ export default function DatosBasicosSection({ form }) {
         </div>
 
         <div className="reception-date-box">
-          <label htmlFor="fechaRecepcion">Fecha de Recepción <span className="required">*</span></label>
+          <label htmlFor="fechaRecepcion">
+            Fecha de Recepción <span className="required">*</span>
+          </label>
           <div className="styled-date-input">
-            <input type="date" id="fechaRecepcion" name="fechaRecepcion" max={hoyISO()} value={datos.fechaRecepcion} onChange={onChange} required />
+            <input
+              type="date"
+              id="fechaRecepcion"
+              name="fechaRecepcion"
+              max={hoyISO()}
+              value={datos.fechaRecepcion}
+              onChange={onChange}
+              required
+            />
           </div>
         </div>
       </div>
@@ -35,9 +46,27 @@ export default function DatosBasicosSection({ form }) {
         <PersonaFields prefijo="pac" etiquetaTelefono="Teléfono del Paciente" form={form} />
 
         <div className="form-row grid-3">
-          <SelectField name="pacRegimen" label="Régimen de afiliación al SGSSS" required opciones={REGIMENES} datos={datos} onChange={onChange} />
-          <TextField name="pacEntidad" label="ENTIDAD (EPS):" required placeholder="Ej. Sanitas, Nueva EPS, Sura..." datos={datos} onChange={onChange} />
+          <SelectField
+            name="pacRegimen"
+            label="Régimen de afiliación al SGSSS"
+            required
+            opciones={REGIMENES}
+            datos={datos}
+            onChange={onChange}
+          />
+          <TextField
+            name="pacEntidad"
+            label="ENTIDAD (EPS):"
+            required
+            placeholder="Ej. Sanitas, Nueva EPS, Sura..."
+            datos={datos}
+            onChange={onChange}
+          />
           <SelectField name="pacPoblacion" label="Tipo de población:" required opciones={POBLACIONES} datos={datos} onChange={onChange} />
+        </div>
+
+        <div className="form-row grid-3">
+          <CampoSede datos={datos} onChange={onChange} label="Sede donde fue atendido(a):" />
         </div>
       </fieldset>
     </section>

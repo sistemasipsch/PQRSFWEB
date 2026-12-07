@@ -13,7 +13,9 @@ export default function ConfirmarModal({ titulo, children, confirmar = 'Confirma
         </div>
       </div>
       <div className="tail-modal-footer">
-        <button type="button" className="tail-btn-secondary" onClick={onCancelar}>Cancelar</button>
+        <button type="button" className="tail-btn-secondary" onClick={onCancelar}>
+          Cancelar
+        </button>
         <button type="button" className={peligro ? 'tail-btn-danger' : 'tail-btn-primary'} onClick={onConfirmar} autoFocus>
           {confirmar}
         </button>

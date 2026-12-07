@@ -3,9 +3,19 @@ import ReactApexChart from 'react-apexcharts';
 import Icon from '../common/Icon';
 import { baseChart, ejeX, ejeY } from '../charts/chartTheme';
 import ReporteAreas from '../charts/ReporteAreas';
-import { COLORES, ESTADOS, MEDIOS_RESPUESTA, NIVELES_RIESGO, SEMAFOROS, SLA_UMBRAL, TIPOS_SOLICITUD, estadoLabel } from '../../../constants/pqrsf';
+import ReporteSedes from '../charts/ReporteSedes';
+import {
+  COLORES,
+  ESTADOS,
+  MEDIOS_RESPUESTA,
+  NIVELES_RIESGO,
+  SEMAFOROS,
+  SLA_UMBRAL,
+  TIPOS_SOLICITUD,
+  estadoLabel
+} from '../../../constants/pqrsf';
 import { api } from '../../../services/api';
-import { descargarCSV, fechaCSV, porcentaje } from '../../../utils/csv';
+import { descargarCSV, fechaCSV, horaCSV, porcentaje } from '../../../utils/csv';
 import { puede } from '../../../utils/permisos';
 
 const RANGOS = [
@@ -81,7 +91,7 @@ export default function AnalyticsView({ user, reporte, cargando, fechas, onFecha
   const canales = r.distribucionCanales || {};
   const riesgo = r.distribucionRiesgo || {};
 
-  const periodoTexto = `${fechas.desde ? fechaCSV(`${fechas.desde}T12:00`, false) : 'Desde el inicio'} – ${fechas.hasta ? fechaCSV(`${fechas.hasta}T12:00`, false) : 'hoy'}`;
+  const periodoTexto = `${fechas.desde ? fechaCSV(`${fechas.desde}T12:00`) : 'Desde el inicio'} – ${fechas.hasta ? fechaCSV(`${fechas.hasta}T12:00`) : 'hoy'}`;
   const sufijoArchivo = () => {
     const d = new Date();
     const p = (n) => String(n).padStart(2, '0');
@@ -94,7 +104,7 @@ export default function AnalyticsView({ user, reporte, cargando, fechas, onFecha
     const seccion = (titulo) => [[], [titulo.toUpperCase()]];
     const filas = [
       ['REPORTE EJECUTIVO SIAU · IPS CLINICAL HOUSE'],
-      ['Generado el', fechaCSV(new Date())],
+      ['Generado el', fechaCSV(new Date()), horaCSV(new Date())],
       ['Generado por', user?.nombre || ''],
       ['Periodo (fecha de radicación)', periodoTexto],
 
@@ -110,7 +120,13 @@ export default function AnalyticsView({ user, reporte, cargando, fechas, onFecha
 
       ...seccion('2. Política de tiempos de respuesta vigente'),
       ['Nivel de riesgo', 'Tipos de solicitud', 'Plazo (horas)', 'Solicitudes', '% del total'],
-      ...Object.entries(NIVELES_RIESGO).map(([k, v]) => [v.label, v.tipos, v.plazoHoras, riesgo[k] || 0, porcentaje(riesgo[k] || 0, total)]),
+      ...Object.entries(NIVELES_RIESGO).map(([k, v]) => [
+        v.label,
+        v.tipos,
+        v.plazoHoras,
+        riesgo[k] || 0,
+        porcentaje(riesgo[k] || 0, total)
+      ]),
       ['Alerta (amarillo) desde', `${SLA_UMBRAL.porcentaje}% del plazo consumido`],
 
       ...seccion('3. Distribución por estado'),
@@ -127,11 +143,41 @@ export default function AnalyticsView({ user, reporte, cargando, fechas, onFecha
 
       ...seccion('6. Desempeño por responsable'),
       ['Responsable', 'Asignadas', 'Solucionadas', 'En proceso', 'Pendientes', 'Vencidas', 'Efectividad (%)'],
-      ...responsables.map((x) => [x.responsable, x.totalAsignadas, x.solucionadas, x.enProceso, x.pendientes, x.vencidas, x.efectividadPorcentaje]),
+      ...responsables.map((x) => [
+        x.responsable,
+        x.totalAsignadas,
+        x.solucionadas,
+        x.enProceso,
+        x.pendientes,
+        x.vencidas,
+        x.efectividadPorcentaje
+      ]),
 
       ...seccion('7. Solicitudes por área'),
       ['Área', 'Solicitudes', '% del total', 'En término', 'Por vencer', 'Vencidas', 'Solucionadas', 'Cumplimiento (%)'],
-      ...(r.reportePorArea || []).map((a) => [a.area, a.total, porcentaje(a.total, total), a.enTermino, a.porVencer, a.vencidas, a.solucionadas, a.cumplimientoPorcentaje])
+      ...(r.reportePorArea || []).map((a) => [
+        a.area,
+        a.total,
+        porcentaje(a.total, total),
+        a.enTermino,
+        a.porVencer,
+        a.vencidas,
+        a.solucionadas,
+        a.cumplimientoPorcentaje
+      ]),
+
+      ...seccion('8. Solicitudes por sede'),
+      ['Sede', 'Solicitudes', '% del total', 'En término', 'Por vencer', 'Vencidas', 'Solucionadas', 'Cumplimiento (%)'],
+      ...(r.reportePorSede || []).map((s) => [
+        s.sede,
+        s.total,
+        porcentaje(s.total, total),
+        s.enTermino,
+        s.porVencer,
+        s.vencidas,
+        s.solucionadas,
+        s.cumplimientoPorcentaje
+      ])
     ];
     descargarCSV(`Reporte_SIAU_resumen_${sufijoArchivo()}.csv`, filas);
   };
@@ -145,18 +191,56 @@ export default function AnalyticsView({ user, reporte, cargando, fechas, onFecha
       const tel = (t) => (t || '').replace(/^\+(\d+)\s*/, '(+$1) ');
       const filas = [
         ['DETALLE DE SOLICITUDES Y SLA · IPS CLINICAL HOUSE'],
-        ['Generado el', fechaCSV(new Date()), 'Por', user?.nombre || '', 'Periodo', periodoTexto, 'Total', (lista || []).length],
+        [
+          'Generado el',
+          fechaCSV(new Date()),
+          'Hora',
+          horaCSV(new Date()),
+          'Por',
+          user?.nombre || '',
+          'Periodo',
+          periodoTexto,
+          'Total',
+          (lista || []).length
+        ],
         [],
-        ['Radicado', 'Fecha radicación', 'Tipo', 'Nivel de riesgo', 'Plazo (horas)', 'Fecha límite', 'Estado', 'Semáforo',
-          'Tiempo SLA', 'Días transcurridos', 'Responsable', 'Área', 'Paciente', 'Documento paciente', 'EPS', 'Régimen',
-          'Población', 'Medio de respuesta', 'Remitente', 'Teléfono remitente', 'Correo remitente', 'Adjuntos', 'Última actualización'],
+        [
+          'Radicado',
+          'Fecha radicación',
+          'Hora radicación',
+          'Tipo',
+          'Nivel de riesgo',
+          'Plazo (horas)',
+          'Fecha límite',
+          'Hora límite',
+          'Estado',
+          'Semáforo',
+          'Tiempo SLA',
+          'Días transcurridos',
+          'Responsable',
+          'Área',
+          'Paciente',
+          'Documento paciente',
+          'EPS',
+          'Régimen',
+          'Población',
+          'Medio de respuesta',
+          'Remitente',
+          'Teléfono remitente',
+          'Correo remitente',
+          'Adjuntos',
+          'Última actualización',
+          'Hora última actualización'
+        ],
         ...(lista || []).map((p) => [
           p.consecutivo,
           fechaCSV(p.fechaRadicacion),
+          horaCSV(p.fechaRadicacion),
           (p.tipoSolicitud || '').replace(/^\([A-Z]\)\s*/, ''),
           NIVELES_RIESGO[p.nivelRiesgo]?.label || p.nivelRiesgoEtiqueta || '',
           p.plazoHoras,
           fechaCSV(p.fechaLimite),
+          horaCSV(p.fechaLimite),
           estadoLabel(p.estado),
           SEMAFOROS.find((s) => s.value === p.nivelSemaforo)?.label || p.nivelSemaforo || '',
           p.tiempoRespuestaTexto,
@@ -173,7 +257,8 @@ export default function AnalyticsView({ user, reporte, cargando, fechas, onFecha
           tel(p.famTelefono),
           p.famEmail,
           p.adjuntos?.length || 0,
-          fechaCSV(p.fechaActualizacion)
+          fechaCSV(p.fechaActualizacion),
+          horaCSV(p.fechaActualizacion)
         ])
       ];
       descargarCSV(`Reporte_SIAU_detalle_SLA_${sufijoArchivo()}.csv`, filas);
@@ -190,7 +275,13 @@ export default function AnalyticsView({ user, reporte, cargando, fechas, onFecha
     { label: 'Total solicitudes', valor: total, pill: `${r.solucionados || 0} solucionadas`, clase: 'neutral' },
     { label: 'En término', valor: r.enTerminoVerde || 0, pill: 'Verde', clase: 'up', semaforo: 'verde' },
     { label: 'Por vencer', valor: r.alertaAmarillo || 0, pill: '≥ 50% del plazo', clase: 'warning', semaforo: 'amarillo' },
-    { label: 'Vencidas', valor: r.vencidasRojo || 0, pill: r.vencidasRojo ? 'Requiere acción' : 'Sin casos', clase: r.vencidasRojo ? 'danger' : 'up', semaforo: 'rojo' }
+    {
+      label: 'Vencidas',
+      valor: r.vencidasRojo || 0,
+      pill: r.vencidasRojo ? 'Requiere acción' : 'Sin casos',
+      clase: r.vencidasRojo ? 'danger' : 'up',
+      semaforo: 'rojo'
+    }
   ];
 
   return (
@@ -200,27 +291,56 @@ export default function AnalyticsView({ user, reporte, cargando, fechas, onFecha
         <div className="tail-filter-dates">
           <label>
             <span>Desde</span>
-            <input type="date" value={fechas.desde} max={fechas.hasta || undefined} onChange={(e) => onFechasChange({ ...fechas, desde: e.target.value })} />
+            <input
+              type="date"
+              value={fechas.desde}
+              max={fechas.hasta || undefined}
+              onChange={(e) => onFechasChange({ ...fechas, desde: e.target.value })}
+            />
           </label>
           <label>
             <span>Hasta</span>
-            <input type="date" value={fechas.hasta} min={fechas.desde || undefined} onChange={(e) => onFechasChange({ ...fechas, hasta: e.target.value })} />
+            <input
+              type="date"
+              value={fechas.hasta}
+              min={fechas.desde || undefined}
+              onChange={(e) => onFechasChange({ ...fechas, hasta: e.target.value })}
+            />
           </label>
           <button type="button" className="tail-btn-primary" onClick={() => onAplicarFechas(fechas)}>
             <Icon name="refresh" size={16} /> Aplicar
           </button>
           {(fechas.desde || fechas.hasta) && (
-            <button type="button" className="tail-btn-ghost" onClick={() => { onFechasChange({ desde: '', hasta: '' }); onAplicarFechas({ desde: '', hasta: '' }); }}>
+            <button
+              type="button"
+              className="tail-btn-ghost"
+              onClick={() => {
+                onFechasChange({ desde: '', hasta: '' });
+                onAplicarFechas({ desde: '', hasta: '' });
+              }}
+            >
               Limpiar
             </button>
           )}
         </div>
         {puedeExportar && (
           <div className="tail-export-group">
-            <button type="button" className="tail-btn-secondary" onClick={exportarResumen} disabled={!reporte} title="Indicadores, política SLA, distribuciones y responsables">
+            <button
+              type="button"
+              className="tail-btn-secondary"
+              onClick={exportarResumen}
+              disabled={!reporte}
+              title="Indicadores, política SLA, distribuciones y responsables"
+            >
               <Icon name="download" size={16} /> Resumen CSV
             </button>
-            <button type="button" className="tail-btn-secondary" onClick={exportarDetalle} disabled={exportandoDetalle} title="Una fila por solicitud con su semáforo SLA">
+            <button
+              type="button"
+              className="tail-btn-secondary"
+              onClick={exportarDetalle}
+              disabled={exportandoDetalle}
+              title="Una fila por solicitud con su semáforo SLA"
+            >
               <Icon name="download" size={16} /> {exportandoDetalle ? 'Generando…' : 'Detalle SLA CSV'}
             </button>
           </div>
@@ -258,7 +378,14 @@ export default function AnalyticsView({ user, reporte, cargando, fechas, onFecha
             </div>
             <div className="tail-chart-time-pills" role="tablist">
               {RANGOS.map((x) => (
-                <button key={x.id} type="button" role="tab" aria-selected={rango === x.id} className={`tail-time-pill-btn ${rango === x.id ? 'active' : ''}`} onClick={() => setRango(x.id)}>
+                <button
+                  key={x.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={rango === x.id}
+                  className={`tail-time-pill-btn ${rango === x.id ? 'active' : ''}`}
+                  onClick={() => setRango(x.id)}
+                >
                   {x.label}
                 </button>
               ))}
@@ -266,7 +393,10 @@ export default function AnalyticsView({ user, reporte, cargando, fechas, onFecha
           </div>
           <ReactApexChart
             options={areaOptions}
-            series={[{ name: 'Radicadas', data: serie.radicadas }, { name: 'Solucionadas', data: serie.solucionadas }]}
+            series={[
+              { name: 'Radicadas', data: serie.radicadas },
+              { name: 'Solucionadas', data: serie.solucionadas }
+            ]}
             type="area"
             height={300}
           />
@@ -333,18 +463,27 @@ export default function AnalyticsView({ user, reporte, cargando, fechas, onFecha
             <div className="tail-meter-fill" style={{ width: `${r.cumplimientoPorcentaje ?? 100}%` }} />
           </div>
 
-          <div className="tail-list-head"><span>Nivel · plazo</span><span>Solicitudes</span></div>
+          <div className="tail-list-head">
+            <span>Nivel · plazo</span>
+            <span>Solicitudes</span>
+          </div>
           {Object.entries(NIVELES_RIESGO).map(([k, v]) => (
             <div key={k} className="tail-list-row">
               <span>
                 <span className={`tail-riesgo-dot ${k.toLowerCase()}`} />
-                {v.label} <small>· {v.plazo} · {v.tipos}</small>
+                {v.label}{' '}
+                <small>
+                  · {v.plazo} · {v.tipos}
+                </small>
               </span>
               <strong>{riesgo[k] || 0}</strong>
             </div>
           ))}
 
-          <div className="tail-list-head" style={{ marginTop: 18 }}><span>Medio de respuesta preferido</span><span>%</span></div>
+          <div className="tail-list-head" style={{ marginTop: 18 }}>
+            <span>Medio de respuesta preferido</span>
+            <span>%</span>
+          </div>
           {Object.entries(MEDIOS_RESPUESTA).map(([k, v]) => (
             <div key={k} className="tail-list-row">
               <span>{v}</span>
@@ -354,8 +493,11 @@ export default function AnalyticsView({ user, reporte, cargando, fechas, onFecha
         </section>
       </div>
 
-      {/* Solicitudes por área (con filtro) */}
-      <ReporteAreas areas={r.reportePorArea || []} />
+      {/* Solicitudes por sede y por área (con filtro), separadas entre sí */}
+      <div className="tail-reportes-grupos">
+        <ReporteSedes sedes={r.reportePorSede || []} />
+        <ReporteAreas areas={r.reportePorArea || []} />
+      </div>
     </div>
   );
 }

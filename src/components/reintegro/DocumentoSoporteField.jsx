@@ -1,6 +1,7 @@
 import React from 'react';
 
-const ICONO_PDF = 'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-9.5 8.5h-2v1h2c.55 0 1-.45 1-1s-.45-1-1-1zm5.5 0h-2v3h2c.55 0 1-.45 1-1v-1c0-.55-.45-1-1-1zm-7-5.5h10v2H8V6zm10 12H6V4h12v14z';
+const ICONO_PDF =
+  'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-9.5 8.5h-2v1h2c.55 0 1-.45 1-1s-.45-1-1-1zm5.5 0h-2v3h2c.55 0 1-.45 1-1v-1c0-.55-.45-1-1-1zm-7-5.5h10v2H8V6zm10 12H6V4h12v14z';
 
 /**
  * Casilla de carga de UN documento soporte (cédula, RUT, soporte de pago…),
@@ -24,17 +25,27 @@ export default function DocumentoSoporteField({ documento, item, error, accept, 
             {item.type === 'image' ? (
               <img src={item.url} alt={item.name} />
             ) : (
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={ICONO_PDF} /></svg>
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d={ICONO_PDF} />
+              </svg>
             )}
           </button>
           <div className="doc-slot-meta">
-            <span className="doc-slot-name" title={item.name}>{item.name}</span>
+            <span className="doc-slot-name" title={item.name}>
+              {item.name}
+            </span>
             <span className="doc-slot-size">{item.size}</span>
           </div>
           <div className="doc-slot-actions">
-            <button type="button" className="doc-slot-btn" onClick={() => onVer(item)}>Ver</button>
-            <label htmlFor={id} className="doc-slot-btn">Cambiar</label>
-            <button type="button" className="doc-slot-btn danger" onClick={onQuitar} title="Quitar archivo">&times;</button>
+            <button type="button" className="doc-slot-btn" onClick={() => onVer(item)}>
+              Ver
+            </button>
+            <label htmlFor={id} className="doc-slot-btn">
+              Cambiar
+            </label>
+            <button type="button" className="doc-slot-btn danger" onClick={onQuitar} title="Quitar archivo">
+              &times;
+            </button>
           </div>
         </div>
       ) : (
@@ -54,7 +65,10 @@ export default function DocumentoSoporteField({ documento, item, error, accept, 
         id={id}
         accept={accept}
         hidden
-        onChange={(e) => { onSeleccionar(e.target.files?.[0]); e.target.value = ''; }}
+        onChange={(e) => {
+          onSeleccionar(e.target.files?.[0]);
+          e.target.value = '';
+        }}
       />
       {error && <span className="input-error-hint">{error}</span>}
     </div>

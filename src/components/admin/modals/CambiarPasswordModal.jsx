@@ -22,7 +22,7 @@ const fortaleza = (p) => {
 };
 
 /** Asigna una nueva contraseña a un usuario desde el módulo de Usuarios. */
-export default function CambiarPasswordModal({ usuario, accesoToken, onClose, onCambiada, onAccesoExpirado }) {
+export default function CambiarPasswordModal({ usuario, onClose, onCambiada }) {
   const [nueva, setNueva] = useState('');
   const [confirmar, setConfirmar] = useState('');
   const [errores, setErrores] = useState({});
@@ -41,11 +41,10 @@ export default function CambiarPasswordModal({ usuario, accesoToken, onClose, on
     setGuardando(true);
     setError('');
     try {
-      await api.cambiarPasswordUsuario(usuario.id, nueva, accesoToken);
+      await api.cambiarPasswordUsuario(usuario.id, nueva);
       onCambiada(usuario);
     } catch (err) {
-      if (err.motivo === 'ACCESO_REQUERIDO') onAccesoExpirado(err);
-      else setError(err.message);
+      setError(err.message);
     } finally {
       setGuardando(false);
     }
@@ -55,7 +54,11 @@ export default function CambiarPasswordModal({ usuario, accesoToken, onClose, on
     <Modal title="Cambiar contraseña" subtitle={`${usuario.nombre} · ${usuario.correo}`} onClose={onClose} width={480}>
       <form onSubmit={guardar} noValidate autoComplete="off">
         <div className="tail-modal-body tail-form-grid">
-          {error && <Alert tipo="error" onClose={() => setError('')}>{error}</Alert>}
+          {error && (
+            <Alert tipo="error" onClose={() => setError('')}>
+              {error}
+            </Alert>
+          )}
 
           <Field label="Nueva contraseña" required error={errores.nueva} hint={`Mínimo ${MIN} caracteres`}>
             <PasswordField
@@ -69,7 +72,9 @@ export default function CambiarPasswordModal({ usuario, accesoToken, onClose, on
 
           {nivel && (
             <div className={`tail-strength ${nivel.nivel}`}>
-              <span className="tail-strength-bar"><span /></span>
+              <span className="tail-strength-bar">
+                <span />
+              </span>
               <span>{nivel.texto}</span>
             </div>
           )}
@@ -88,7 +93,9 @@ export default function CambiarPasswordModal({ usuario, accesoToken, onClose, on
           </p>
         </div>
         <div className="tail-modal-footer">
-          <button type="button" onClick={onClose} className="tail-btn-secondary">Cancelar</button>
+          <button type="button" onClick={onClose} className="tail-btn-secondary">
+            Cancelar
+          </button>
           <button type="submit" disabled={guardando} className="tail-btn-primary">
             <Icon name="lock" size={16} /> {guardando ? 'Guardando…' : 'Cambiar contraseña'}
           </button>

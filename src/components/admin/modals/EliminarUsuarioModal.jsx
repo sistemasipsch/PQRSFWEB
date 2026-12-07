@@ -7,7 +7,7 @@ import { api } from '../../../services/api';
 /**
  * Modal de confirmación para eliminar un usuario definitivamente.
  */
-export default function EliminarUsuarioModal({ usuario, accesoToken, onClose, onEliminado, onAccesoExpirado }) {
+export default function EliminarUsuarioModal({ usuario, onClose, onEliminado }) {
   const [eliminando, setEliminando] = useState(false);
   const [error, setError] = useState('');
 
@@ -15,14 +15,10 @@ export default function EliminarUsuarioModal({ usuario, accesoToken, onClose, on
     setEliminando(true);
     setError('');
     try {
-      await api.eliminarUsuario(usuario.id, accesoToken);
+      await api.eliminarUsuario(usuario.id);
       onEliminado(usuario);
     } catch (err) {
-      if (err.motivo === 'ACCESO_REQUERIDO') {
-        onAccesoExpirado(err);
-      } else {
-        setError(err.message || 'No se pudo eliminar el usuario.');
-      }
+      setError(err.message || 'No se pudo eliminar el usuario.');
     } finally {
       setEliminando(false);
     }
@@ -30,20 +26,10 @@ export default function EliminarUsuarioModal({ usuario, accesoToken, onClose, on
 
   const footer = (
     <>
-      <button
-        type="button"
-        className="tail-btn-secondary"
-        onClick={onClose}
-        disabled={eliminando}
-      >
+      <button type="button" className="tail-btn-secondary" onClick={onClose} disabled={eliminando}>
         Cancelar
       </button>
-      <button
-        type="button"
-        className="tail-btn-danger-solid"
-        onClick={confirmarEliminar}
-        disabled={eliminando}
-      >
+      <button type="button" className="tail-btn-danger-solid" onClick={confirmarEliminar} disabled={eliminando}>
         <Icon name="trash" size={16} />
         {eliminando ? 'Eliminando…' : 'Eliminar usuario definitivamente'}
       </button>
@@ -73,8 +59,19 @@ export default function EliminarUsuarioModal({ usuario, accesoToken, onClose, on
           </div>
         </div>
 
-        <div style={{ background: 'var(--tail-bg-body)', padding: '14px 16px', borderRadius: '12px', border: '1px solid var(--tail-stroke)' }}>
-          <div style={{ fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px', color: 'var(--tail-text-muted)', marginBottom: '8px', fontWeight: 600 }}>
+        <div
+          style={{ background: 'var(--tail-bg-body)', padding: '14px 16px', borderRadius: '12px', border: '1px solid var(--tail-stroke)' }}
+        >
+          <div
+            style={{
+              fontSize: '12px',
+              textTransform: 'uppercase',
+              letterSpacing: '0.5px',
+              color: 'var(--tail-text-muted)',
+              marginBottom: '8px',
+              fontWeight: 600
+            }}
+          >
             Datos de la cuenta seleccionada
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: '8px', fontSize: '13.5px' }}>
@@ -85,17 +82,26 @@ export default function EliminarUsuarioModal({ usuario, accesoToken, onClose, on
             <span style={{ color: 'var(--tail-black)' }}>{usuario.correo}</span>
 
             <span style={{ color: 'var(--tail-text-body)' }}>Rol:</span>
-            <span style={{ color: 'var(--tail-black)' }}>
-              {usuario.rol === 'SUPER_ADMIN' ? 'Super Administrador' : 'Jefe SIAU'}
-            </span>
+            <span style={{ color: 'var(--tail-black)' }}>{usuario.rol === 'SUPER_ADMIN' ? 'Super Administrador' : 'Jefe SIAU'}</span>
 
             <span style={{ color: 'var(--tail-text-body)' }}>Cargo:</span>
             <span style={{ color: 'var(--tail-black)' }}>{usuario.cargo || '—'}</span>
           </div>
         </div>
 
-        <div style={{ fontSize: '13px', color: 'var(--tail-text-body)', lineHeight: 1.5, background: '#F8FAFC', padding: '12px 14px', borderRadius: '10px', border: '1px solid var(--tail-stroke-soft)' }}>
-          💡 <strong>Continuidad institucional:</strong> Si este funcionario figura como responsable asignado en casos de PQRSF activos, dichas solicitudes serán reasignadas de forma automática a <em>«Sin asignar»</em> y quedará constancia en la traza de auditoría.
+        <div
+          style={{
+            fontSize: '13px',
+            color: 'var(--tail-text-body)',
+            lineHeight: 1.5,
+            background: '#F8FAFC',
+            padding: '12px 14px',
+            borderRadius: '10px',
+            border: '1px solid var(--tail-stroke-soft)'
+          }}
+        >
+          💡 <strong>Continuidad institucional:</strong> Si este funcionario figura como responsable asignado en casos de PQRSF activos,
+          dichas solicitudes serán reasignadas de forma automática a <em>«Sin asignar»</em> y quedará constancia en la traza de auditoría.
         </div>
       </div>
     </Modal>

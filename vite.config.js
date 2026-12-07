@@ -1,8 +1,19 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
+const ruta = (p) => fileURLToPath(new URL(p, import.meta.url));
+
 export default defineConfig({
   plugins: [react()],
+  // index.html vive en src/; public/ (imágenes y .htaccess) y .env.production siguen en la raíz del frontend
+  root: ruta('./src'),
+  publicDir: ruta('./public'),
+  envDir: ruta('.'),
+  build: {
+    outDir: ruta('./dist'),
+    emptyOutDir: true
+  },
   server: {
     port: 5173,
     proxy: {

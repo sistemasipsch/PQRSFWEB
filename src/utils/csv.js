@@ -20,14 +20,26 @@ export function descargarCSV(nombreArchivo, filas) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** "19/11/2026 14:05" (texto estable para Excel, sin depender de la zona horaria del archivo). */
-export const fechaCSV = (valor, conHora = true) => {
-  if (!valor) return '';
+// Fecha y hora van en columnas separadas: Excel reconoce "19/11/2026 14:05" como fecha con hora y,
+// con el ancho de columna por defecto, la muestra como "#######". Por separado se ven bien y siguen
+// siendo fecha y hora reales (se pueden ordenar y filtrar).
+const p2 = (n) => String(n).padStart(2, '0');
+const aFecha = (valor) => {
+  if (!valor) return null;
   const d = new Date(valor);
-  if (Number.isNaN(d.getTime())) return '';
-  const p = (n) => String(n).padStart(2, '0');
-  const fecha = `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`;
-  return conHora ? `${fecha} ${p(d.getHours())}:${p(d.getMinutes())}` : fecha;
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+
+/** "19/11/2026" */
+export const fechaCSV = (valor) => {
+  const d = aFecha(valor);
+  return d ? `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()}` : '';
+};
+
+/** "14:05" */
+export const horaCSV = (valor) => {
+  const d = aFecha(valor);
+  return d ? `${p2(d.getHours())}:${p2(d.getMinutes())}` : '';
 };
 
 export const porcentaje = (parte, total) => (total ? Math.round((parte / total) * 1000) / 10 : 0);

@@ -1,15 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Icon from '../common/Icon';
-import SearchBar from './SearchBar';
 import { iniciales } from '../../../utils/format';
 
 export default function Topbar({
   user,
   onToggleSidebar,
-  busqueda,
-  onBusquedaChange,
-  buscando,
-  resultadosBusqueda,
   alertasSla,
   onVerAlertas,
   onNavigate,
@@ -29,10 +24,15 @@ export default function Topbar({
   return (
     <header className="tail-navbar">
       <div className="tail-navbar-left">
-        <button type="button" className="tail-icon-btn" onClick={onToggleSidebar} title="Mostrar u ocultar menú" aria-label="Mostrar u ocultar menú">
+        <button
+          type="button"
+          className="tail-icon-btn"
+          onClick={onToggleSidebar}
+          title="Mostrar u ocultar menú"
+          aria-label="Mostrar u ocultar menú"
+        >
           <Icon name="menu" size={20} />
         </button>
-        <SearchBar value={busqueda} onChange={onBusquedaChange} buscando={buscando} resultados={resultadosBusqueda} />
       </div>
 
       <div className="tail-navbar-right">
@@ -51,7 +51,11 @@ export default function Topbar({
           <button type="button" className="tail-navbar-user" onClick={() => setMenuAbierto((v) => !v)} aria-expanded={menuAbierto}>
             <span className="tail-user-avatar">{iniciales(user?.nombre)}</span>
             <span className="tail-navbar-user-name">{user?.nombre || 'Funcionario SIAU'}</span>
-            <Icon name="chevronRight" size={16} style={{ transform: menuAbierto ? 'rotate(-90deg)' : 'rotate(90deg)', transition: 'transform .15s' }} />
+            <Icon
+              name="chevronRight"
+              size={16}
+              style={{ transform: menuAbierto ? 'rotate(-90deg)' : 'rotate(90deg)', transition: 'transform .15s' }}
+            />
           </button>
 
           {menuAbierto && (
@@ -60,7 +64,13 @@ export default function Topbar({
                 <strong>{user?.nombre}</strong>
                 <span>{user?.correo}</span>
               </div>
-              <button type="button" onClick={() => { setMenuAbierto(false); onNavigate('perfil'); }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuAbierto(false);
+                  onNavigate('perfil');
+                }}
+              >
                 <Icon name="user" size={18} /> Mi perfil
               </button>
               <button type="button" className="danger" onClick={onLogout}>

@@ -34,8 +34,14 @@ export const iniciales = (nombre = '') =>
     .map((p) => p[0].toUpperCase())
     .join('') || 'U';
 
-export const nombrePaciente = (p) =>
-  [p?.pacPrimerNombre, p?.pacPrimerApellido].filter(Boolean).join(' ') || '—';
+/** Nombre completo a partir de las partes de un formulario: nombreCompleto(datos, 'titular'). */
+export const nombreCompleto = (datos, prefijo) =>
+  ['PrimerNombre', 'SegundoNombre', 'PrimerApellido', 'SegundoApellido']
+    .map((p) => (datos?.[`${prefijo}${p}`] || '').trim())
+    .filter(Boolean)
+    .join(' ');
+
+export const nombrePaciente = (p) => [p?.pacPrimerNombre, p?.pacPrimerApellido].filter(Boolean).join(' ') || '—';
 
 export const saludoSegunHora = () => {
   const h = new Date().getHours();

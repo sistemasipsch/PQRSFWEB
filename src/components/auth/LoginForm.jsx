@@ -47,11 +47,15 @@ export default function LoginForm({ correoInicial = '', onLogin, onOlvido, onErr
       </button>
 
       <div className="login-links">
-        <button type="button" className="login-link" onClick={onOlvido}>¿Olvidaste tu contraseña?</button>
+        <button type="button" className="login-link" onClick={onOlvido}>
+          ¿Olvidaste tu contraseña?
+        </button>
         <button
           type="button"
           className="login-link"
-          onClick={() => onInfo('Las cuentas del panel SIAU las crea el área de Sistemas. Para solicitar acceso comuníquese con el área de Sistemas.')}
+          onClick={() =>
+            onInfo('Las cuentas del panel SIAU las crea el área de Sistemas. Para solicitar acceso comuníquese con el área de Sistemas.')
+          }
         >
           ¿No tienes cuenta?
         </button>

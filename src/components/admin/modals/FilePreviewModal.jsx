@@ -20,10 +20,11 @@ export default function FilePreviewModal({ adjunto, onClose }) {
   useEffect(() => {
     let vivo = true;
     let creada = '';
-    api.cargarAdjunto(adjunto)
+    api
+      .cargarAdjunto(adjunto)
       .then((blob) => {
         if (!vivo) return;
-        const tipo = esPdf ? 'application/pdf' : (blob.type || mime || 'application/octet-stream');
+        const tipo = esPdf ? 'application/pdf' : blob.type || mime || 'application/octet-stream';
         creada = URL.createObjectURL(new Blob([blob], { type: tipo }));
         setUrl(creada);
       })
@@ -54,7 +55,9 @@ export default function FilePreviewModal({ adjunto, onClose }) {
     >
       <div className="tail-file-preview">
         {error ? (
-          <div className="tail-chart-empty"><span className="tail-text-danger">{error}</span></div>
+          <div className="tail-chart-empty">
+            <span className="tail-text-danger">{error}</span>
+          </div>
         ) : !url ? (
           <div className="tail-chart-empty">Cargando archivo…</div>
         ) : esImagen ? (
@@ -62,9 +65,7 @@ export default function FilePreviewModal({ adjunto, onClose }) {
         ) : esPdf ? (
           <iframe src={url} title={nombre} />
         ) : (
-          <div className="tail-chart-empty">
-            La vista previa no está disponible para este formato. Use «Descargar» para abrirlo.
-          </div>
+          <div className="tail-chart-empty">La vista previa no está disponible para este formato. Use «Descargar» para abrirlo.</div>
         )}
       </div>
     </Modal>

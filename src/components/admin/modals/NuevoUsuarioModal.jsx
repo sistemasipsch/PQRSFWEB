@@ -4,18 +4,37 @@ import Field, { Alert } from '../common/Field';
 import PasswordField from '../common/PasswordField';
 import { api } from '../../../services/api';
 import useCatalogos from '../../../hooks/useCatalogos';
-import { ROLES } from '../../../utils/permisos';
+import { esSuperAdmin, rolesAsignables, sedesAsignables } from '../../../utils/permisos';
+import FirmaCampos from '../common/FirmaCampos';
+import { FIRMA_VACIA } from '../../../constants/firma';
+import SelectorSedes from '../common/SelectorSedes';
 
-const VACIO = { nombre: '', correo: '', cargo: '', area: '', rol: 'JEFE_SIAU', password: '', confirmPassword: '' };
+const VACIO = {
+  nombre: '',
+  correo: '',
+  cargo: '',
+  area: '',
+  sedes: [],
+  rol: 'JEFE_SIAU',
+  password: '',
+  confirmPassword: '',
+  firma: FIRMA_VACIA
+};
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** Alta de usuario. La autorización de Super Admin ya se obtuvo al entrar al módulo. */
-export default function NuevoUsuarioModal({ accesoToken, onClose, onCreado, onAccesoExpirado }) {
-  const [d, setD] = useState(VACIO);
+/**
+ * Alta de usuario. Un coordinador de sede solo asigna sus sedes y no crea Super Administradores
+ * (el servidor también lo valida, junto con que el cargo no tenga más permisos que los suyos).
+ */
+export default function NuevoUsuarioModal({ user, onClose, onCreado }) {
+  const admin = esSuperAdmin(user);
+  const [d, setD] = useState(() =>
+    admin ? VACIO : { ...VACIO, rol: 'FUNCIONARIO_SIAU', sedes: user?.sedes?.length === 1 ? [...user.sedes] : [] }
+  );
   const [errores, setErrores] = useState({});
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
-  const { cargos, areas } = useCatalogos();
+  const { cargos, areas, sedes } = useCatalogos();
 
   const set = (campo) => (e) => setD({ ...d, [campo]: e.target.value });
 
@@ -26,6 +45,7 @@ export default function NuevoUsuarioModal({ accesoToken, onClose, onCreado, onAc
     if (!EMAIL.test(d.correo.trim())) errs.correo = 'Correo no válido.';
     if (d.password.length < 8) errs.password = 'Mínimo 8 caracteres.';
     if (d.password !== d.confirmPassword) errs.confirmPassword = 'Las contraseñas no coinciden.';
+    if (!admin && !d.sedes.length) errs.sedes = 'Elija al menos una de sus sedes.';
     setErrores(errs);
     if (Object.keys(errs).length) return;
 
@@ -37,13 +57,14 @@ export default function NuevoUsuarioModal({ accesoToken, onClose, onCreado, onAc
         correo: d.correo.trim().toLowerCase(),
         cargo: d.cargo || null,
         area: d.area || null,
+        sedes: d.sedes,
         rol: d.rol,
-        password: d.password
-      }, accesoToken);
+        password: d.password,
+        firma: d.firma
+      });
       onCreado(nuevo);
     } catch (err) {
-      if (err.motivo === 'ACCESO_REQUERIDO') onAccesoExpirado(err);
-      else setError(err.message);
+      setError(err.message);
     } finally {
       setGuardando(false);
     }
@@ -53,7 +74,11 @@ export default function NuevoUsuarioModal({ accesoToken, onClose, onCreado, onAc
     <Modal title="Nuevo usuario" subtitle="Datos de la cuenta" onClose={onClose} width={540}>
       <form onSubmit={crear} noValidate>
         <div className="tail-modal-body tail-form-grid">
-          {error && <Alert tipo="error" onClose={() => setError('')}>{error}</Alert>}
+          {error && (
+            <Alert tipo="error" onClose={() => setError('')}>
+              {error}
+            </Alert>
+          )}
           <Field label="Nombre completo" required error={errores.nombre}>
             <input type="text" value={d.nombre} onChange={set('nombre')} placeholder="Escribe el nombre completo" autoFocus />
           </Field>
@@ -64,21 +89,59 @@ export default function NuevoUsuarioModal({ accesoToken, onClose, onCreado, onAc
             <Field label="Cargo" hint="Se administran en Configuración → Cargos">
               <select value={d.cargo} onChange={set('cargo')}>
                 <option value="">Funcionario SIAU (predeterminado)</option>
-                {cargos.filter((c) => c.activo).map((c) => <option key={c.id} value={c.nombre}>{c.nombre}</option>)}
+                {cargos
+                  .filter((c) => c.activo)
+                  .map((c) => (
+                    <option key={c.id} value={c.nombre}>
+                      {c.nombre}
+                    </option>
+                  ))}
               </select>
             </Field>
             <Field label="Área">
               <select value={d.area} onChange={set('area')}>
                 <option value="">Sin área</option>
-                {areas.filter((a) => a.activo).map((a) => <option key={a.id} value={a.nombre}>{a.nombre}</option>)}
+                {areas
+                  .filter((a) => a.activo)
+                  .map((a) => (
+                    <option key={a.id} value={a.nombre}>
+                      {a.nombre}
+                    </option>
+                  ))}
               </select>
             </Field>
           </div>
+          <Field
+            label="Sedes"
+            required={!admin}
+            error={errores.sedes}
+            hint={
+              admin
+                ? 'Puede elegir varias (p. ej. coordinadores). Verá solo las solicitudes de estas sedes y las que llegan sin sede, salvo que su cargo tenga el permiso «Ver todas las sedes».'
+                : 'Solo puede asignar sus sedes. El usuario verá únicamente las solicitudes de estas sedes.'
+            }
+          >
+            <SelectorSedes sedes={sedesAsignables(user, sedes)} valor={d.sedes} onChange={(v) => setD({ ...d, sedes: v })} />
+          </Field>
           <Field label="Rol" required hint="Las funcionalidades de cada rol se definen en Configuración → Permisos">
             <select value={d.rol} onChange={set('rol')}>
-              {Object.entries(ROLES).map(([valor, etiqueta]) => <option key={valor} value={valor}>{etiqueta}</option>)}
+              {rolesAsignables(user).map(([valor, etiqueta]) => (
+                <option key={valor} value={valor}>
+                  {etiqueta}
+                </option>
+              ))}
             </select>
           </Field>
+          <details>
+            <summary className="tail-cell-sub" style={{ cursor: 'pointer' }}>
+              Firma de correo (opcional: lo vacío usa el nombre y cargo de la cuenta)
+            </summary>
+            <FirmaCampos
+              usuario={{ nombre: d.nombre, cargo: d.cargo || 'Funcionario SIAU' }}
+              valor={d.firma}
+              onChange={(firma) => setD({ ...d, firma })}
+            />
+          </details>
           <div className="tail-form-row">
             <Field label="Contraseña inicial" required error={errores.password} hint="Mínimo 8 caracteres">
               <PasswordField value={d.password} onChange={set('password')} placeholder="Escribe una contraseña" />
@@ -89,7 +152,9 @@ export default function NuevoUsuarioModal({ accesoToken, onClose, onCreado, onAc
           </div>
         </div>
         <div className="tail-modal-footer">
-          <button type="button" onClick={onClose} className="tail-btn-secondary">Cancelar</button>
+          <button type="button" onClick={onClose} className="tail-btn-secondary">
+            Cancelar
+          </button>
           <button type="submit" disabled={guardando} className="tail-btn-primary">
             {guardando ? 'Creando…' : 'Crear usuario'}
           </button>

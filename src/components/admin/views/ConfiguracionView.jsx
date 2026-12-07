@@ -17,6 +17,7 @@ export default function ConfiguracionView({ user, onNotificar, onSlaCambiado }) 
   const superAdmin = esSuperAdmin(user);
   const tabs = [
     puede(user, 'CONFIGURAR_TIEMPOS') && { id: 'tiempos', label: 'Tiempos de respuesta', icon: 'clock' },
+    superAdmin && { id: 'sedes', label: 'Sedes', icon: 'mapPin' },
     superAdmin && { id: 'areas', label: 'Áreas', icon: 'globe' },
     superAdmin && { id: 'cargos', label: 'Cargos', icon: 'user' },
     superAdmin && { id: 'permisos', label: 'Permisos', icon: 'shield' }
@@ -31,18 +32,38 @@ export default function ConfiguracionView({ user, onNotificar, onSlaCambiado }) 
     <div className="tail-config">
       <div className="tail-config-tabs" role="tablist">
         {tabs.map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            className={tab === t.id ? 'active' : ''}
+            onClick={() => setTab(t.id)}
+          >
             <Icon name={t.icon} size={16} /> {t.label}
           </button>
         ))}
       </div>
 
       {tab === 'tiempos' && <TiemposTab onNotificar={onNotificar} onSlaCambiado={onSlaCambiado} />}
+      {tab === 'sedes' && (
+        <CatalogoTab
+          titulo="Sedes"
+          descripcion="Sedes de la IPS. Cada usuario ve solo las solicitudes de sus sedes (salvo el permiso «Ver todas las sedes»); el ciudadano elige la sede en los formularios."
+          singular="sede"
+          femenino
+          listar={api.listarSedes}
+          guardar={api.guardarSede}
+          eliminar={api.eliminarSede}
+          onNotificar={onNotificar}
+        />
+      )}
       {tab === 'areas' && (
         <CatalogoTab
           titulo="Áreas / servicios"
           descripcion="Áreas de la IPS a las que se asocian los funcionarios y las solicitudes."
           singular="área"
+          femenino
           listar={api.listarAreas}
           guardar={api.guardarArea}
           eliminar={api.eliminarArea}
@@ -86,11 +107,13 @@ function TiemposTab({ onNotificar, onSlaCambiado }) {
     }
   }, []);
 
-  useEffect(() => { cargar(); }, [cargar]);
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
 
-  const cambios = config && (
-    (config.niveles || []).some((n) => Number(plazos[n.nivel]) !== n.plazoHoras) || Number(umbral) !== config.umbralAlertaPorcentaje
-  );
+  const cambios =
+    config &&
+    ((config.niveles || []).some((n) => Number(plazos[n.nivel]) !== n.plazoHoras) || Number(umbral) !== config.umbralAlertaPorcentaje);
 
   const guardar = async () => {
     const invalido = Object.entries(plazos).find(([, h]) => !(Number(h) >= 1 && Number(h) <= 2160));
@@ -103,7 +126,10 @@ function TiemposTab({ onNotificar, onSlaCambiado }) {
       setConfig(c);
       aplicarConfigSla(c);
       onSlaCambiado?.(c);
-      onNotificar('exito', 'Tiempos de respuesta actualizados. El semáforo de todas las solicitudes abiertas se recalcula con los nuevos plazos.');
+      onNotificar(
+        'exito',
+        'Tiempos de respuesta actualizados. El semáforo de todas las solicitudes abiertas se recalcula con los nuevos plazos.'
+      );
     } catch (e) {
       setError(e.message);
     } finally {
@@ -117,7 +143,11 @@ function TiemposTab({ onNotificar, onSlaCambiado }) {
   };
 
   if (!config) {
-    return <section className="tail-chart-card">{error ? <Alert tipo="error">{error}</Alert> : <div className="tail-chart-empty">Cargando…</div>}</section>;
+    return (
+      <section className="tail-chart-card">
+        {error ? <Alert tipo="error">{error}</Alert> : <div className="tail-chart-empty">Cargando…</div>}
+      </section>
+    );
   }
 
   return (
@@ -129,7 +159,11 @@ function TiemposTab({ onNotificar, onSlaCambiado }) {
         </div>
       </div>
 
-      {error && <Alert tipo="error" onClose={() => setError('')}>{error}</Alert>}
+      {error && (
+        <Alert tipo="error" onClose={() => setError('')}>
+          {error}
+        </Alert>
+      )}
 
       <div className="tail-sla-config-grid">
         {(config.niveles || []).map((n) => {
@@ -142,7 +176,10 @@ function TiemposTab({ onNotificar, onSlaCambiado }) {
                 <strong>{n.etiqueta}</strong>
               </div>
               <p className="tail-cell-sub">{info?.tipos}</p>
-              <Field label="Plazo en horas" hint={horas > 0 ? `= ${textoPlazo(horas)} · alerta a las ${Math.round((horas * umbral) / 100)} h` : ' '}>
+              <Field
+                label="Plazo en horas"
+                hint={horas > 0 ? `= ${textoPlazo(horas)} · alerta a las ${Math.round((horas * umbral) / 100)} h` : ' '}
+              >
                 <input
                   type="number"
                   min={1}
@@ -167,10 +204,18 @@ function TiemposTab({ onNotificar, onSlaCambiado }) {
 
       <div className="tail-config-actions">
         <span className="tail-cell-sub">
-          {config.actualizadoEl ? <>Última modificación: {formatearFechaHora(config.actualizadoEl)} por {config.actualizadoPor}</> : 'Usando los valores predeterminados.'}
+          {config.actualizadoEl ? (
+            <>
+              Última modificación: {formatearFechaHora(config.actualizadoEl)} por {config.actualizadoPor}
+            </>
+          ) : (
+            'Usando los valores predeterminados.'
+          )}
         </span>
         <div className="tail-header-actions-group">
-          <button type="button" className="tail-btn-ghost" onClick={restablecer}>Restablecer predeterminados</button>
+          <button type="button" className="tail-btn-ghost" onClick={restablecer}>
+            Restablecer predeterminados
+          </button>
           <button type="button" className="tail-btn-primary" onClick={guardar} disabled={!cambios || guardando}>
             {guardando ? 'Guardando…' : 'Guardar tiempos'}
           </button>
@@ -183,7 +228,7 @@ function TiemposTab({ onNotificar, onSlaCambiado }) {
 // ============================================================================
 // CATÁLOGO GENÉRICO (ÁREAS / CARGOS)
 // ============================================================================
-function CatalogoTab({ titulo, descripcion, singular, listar, guardar, eliminar, onNotificar }) {
+function CatalogoTab({ titulo, descripcion, singular, femenino = false, listar, guardar, eliminar, onNotificar }) {
   const [items, setItems] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
@@ -203,7 +248,9 @@ function CatalogoTab({ titulo, descripcion, singular, listar, guardar, eliminar,
     }
   }, [listar]);
 
-  useEffect(() => { cargar(); }, [cargar]);
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
 
   const visibles = useMemo(() => {
     const q = filtro.trim().toLowerCase();
@@ -225,7 +272,7 @@ function CatalogoTab({ titulo, descripcion, singular, listar, guardar, eliminar,
     setBorrar(null);
     try {
       await eliminar(item.id);
-      onNotificar('exito', `${item.nombre} eliminado(a).`);
+      onNotificar('exito', `${item.nombre} eliminad${femenino ? 'a' : 'o'}.`);
       cargar();
     } catch (e) {
       onNotificar('error', e.message);
@@ -245,7 +292,7 @@ function CatalogoTab({ titulo, descripcion, singular, listar, guardar, eliminar,
             <input type="text" placeholder={`Buscar ${singular}…`} value={filtro} onChange={(e) => setFiltro(e.target.value)} />
           </div>
           <button type="button" className="tail-btn-primary" onClick={() => setEditando({})}>
-            <Icon name="plus" size={16} /> {singular === 'área' ? 'Nueva área' : `Nuevo ${singular}`}
+            <Icon name="plus" size={16} /> {`${femenino ? 'Nueva' : 'Nuevo'} ${singular}`}
           </button>
         </div>
       </div>
@@ -262,15 +309,19 @@ function CatalogoTab({ titulo, descripcion, singular, listar, guardar, eliminar,
           </thead>
           <tbody className={cargando ? 'tail-loading-fade' : ''}>
             {error ? (
-              <EmptyRow colSpan={4}><span className="tail-text-danger">{error}</span></EmptyRow>
+              <EmptyRow colSpan={4}>
+                <span className="tail-text-danger">{error}</span>
+              </EmptyRow>
             ) : !visibles.length ? (
-              <EmptyRow colSpan={4}>{cargando ? 'Cargando…' : `No hay ${titulo.toLowerCase()} registrados.`}</EmptyRow>
+              <EmptyRow colSpan={4}>{cargando ? 'Cargando…' : `No hay ${titulo.toLowerCase()} registrad${femenino ? 'as' : 'os'}.`}</EmptyRow>
             ) : (
               visibles.map((i) => (
                 <tr key={i.id}>
                   <td className="tail-cell-strong">{i.nombre}</td>
                   <td className="tail-cell-muted">{i.descripcion || '—'}</td>
-                  <td><span className={`tail-status-pill ${i.activo ? 'solucionado' : 'inactivo'}`}>{i.activo ? 'Activo' : 'Inactivo'}</span></td>
+                  <td>
+                    <span className={`tail-status-pill ${i.activo ? 'solucionado' : 'inactivo'}`}>{i.activo ? 'Activo' : 'Inactivo'}</span>
+                  </td>
                   <td style={{ textAlign: 'right' }}>
                     <div className="tail-action-btn-group" style={{ justifyContent: 'flex-end' }}>
                       <button type="button" className="tail-icon-action-btn" title="Editar" onClick={() => setEditando(i)}>
@@ -295,6 +346,7 @@ function CatalogoTab({ titulo, descripcion, singular, listar, guardar, eliminar,
         <CatalogoItemModal
           item={editando}
           singular={singular}
+          femenino={femenino}
           onClose={() => setEditando(null)}
           onGuardar={async (datos) => {
             await guardar(datos);
@@ -313,14 +365,15 @@ function CatalogoTab({ titulo, descripcion, singular, listar, guardar, eliminar,
           onCancelar={() => setBorrar(null)}
           onConfirmar={confirmarBorrado}
         >
-          ¿Eliminar <strong>{borrar.nombre}</strong>? Si está en uso no se podrá eliminar; en ese caso desactívelo para que no aparezca en las listas.
+          ¿Eliminar <strong>{borrar.nombre}</strong>? Si está en uso no se podrá eliminar; en ese caso desactívelo para que no aparezca en
+          las listas.
         </ConfirmarModal>
       )}
     </div>
   );
 }
 
-function CatalogoItemModal({ item, singular, onClose, onGuardar }) {
+function CatalogoItemModal({ item, singular, femenino = false, onClose, onGuardar }) {
   const [nombre, setNombre] = useState(item.nombre || '');
   const [descripcion, setDescripcion] = useState(item.descripcion || '');
   const [error, setError] = useState('');
@@ -340,20 +393,38 @@ function CatalogoItemModal({ item, singular, onClose, onGuardar }) {
   };
 
   return (
-    <Modal title={item.id ? `Editar ${singular}` : singular === 'área' ? 'Nueva área' : `Nuevo ${singular}`} onClose={onClose} width={480}>
+    <Modal title={item.id ? `Editar ${singular}` : `${femenino ? 'Nueva' : 'Nuevo'} ${singular}`} onClose={onClose} width={480}>
       <form onSubmit={enviar} noValidate>
         <div className="tail-modal-body tail-form-grid">
-          {error && <Alert tipo="error" onClose={() => setError('')}>{error}</Alert>}
-          <Field label="Nombre" required hint={item.id ? 'Si lo renombra, se actualiza en los usuarios y solicitudes que lo tienen.' : undefined}>
+          {error && (
+            <Alert tipo="error" onClose={() => setError('')}>
+              {error}
+            </Alert>
+          )}
+          <Field
+            label="Nombre"
+            required
+            hint={item.id ? 'Si lo renombra, se actualiza en los usuarios y solicitudes que lo tienen.' : undefined}
+          >
             <input type="text" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={100} autoFocus />
           </Field>
           <Field label="Descripción">
-            <input type="text" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} maxLength={255} placeholder="Opcional" />
+            <input
+              type="text"
+              value={descripcion}
+              onChange={(e) => setDescripcion(e.target.value)}
+              maxLength={255}
+              placeholder="Opcional"
+            />
           </Field>
         </div>
         <div className="tail-modal-footer">
-          <button type="button" className="tail-btn-secondary" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="tail-btn-primary" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar'}</button>
+          <button type="button" className="tail-btn-secondary" onClick={onClose}>
+            Cancelar
+          </button>
+          <button type="submit" className="tail-btn-primary" disabled={guardando}>
+            {guardando ? 'Guardando…' : 'Guardar'}
+          </button>
         </div>
       </form>
     </Modal>
@@ -386,7 +457,9 @@ function PermisosTab({ onNotificar }) {
     }
   }, [aplicar]);
 
-  useEffect(() => { cargar(); }, [cargar]);
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
 
   const grupos = useMemo(
     () => (matriz?.permisos || []).reduce((acc, p) => ({ ...acc, [p.grupo]: [...(acc[p.grupo] || []), p] }), {}),
@@ -394,7 +467,11 @@ function PermisosTab({ onNotificar }) {
   );
 
   if (!matriz) {
-    return <section className="tail-chart-card">{error ? <Alert tipo="error">{error}</Alert> : <div className="tail-chart-empty">Cargando…</div>}</section>;
+    return (
+      <section className="tail-chart-card">
+        {error ? <Alert tipo="error">{error}</Alert> : <div className="tail-chart-empty">Cargando…</div>}
+      </section>
+    );
   }
 
   const total = matriz.permisos.length;
@@ -412,7 +489,8 @@ function PermisosTab({ onNotificar }) {
 
   const alternar = (codigo) => {
     const s = new Set(edicion);
-    if (s.has(codigo)) s.delete(codigo); else s.add(codigo);
+    if (s.has(codigo)) s.delete(codigo);
+    else s.add(codigo);
     setEdicion(s);
   };
 
@@ -440,8 +518,9 @@ function PermisosTab({ onNotificar }) {
         <div>
           <div className="tail-card-title">Permisos de funcionalidades por cargo</div>
           <div className="tail-card-sub">
-            Cada usuario recibe los permisos de su cargo. El Super Administrador siempre tiene todos;
-            Usuarios, Áreas, Cargos y Permisos son exclusivos de él. Los cargos se crean en la pestaña Cargos.
+            Cada usuario recibe los permisos de su cargo. El Super Administrador siempre tiene todos; Áreas, Cargos y Permisos son
+            exclusivos de él. Los coordinadores de sede (permiso del grupo «Usuarios») administran solo los usuarios de sus sedes; para
+            que vean únicamente sus sedes, quite a su cargo «Ver todas las sedes». Los cargos se crean en la pestaña Cargos.
           </div>
         </div>
       </div>
@@ -471,7 +550,9 @@ function PermisosTab({ onNotificar }) {
                       <span className="tail-perm-cargo-meta">
                         {c.usuarios.length} usuario{c.usuarios.length === 1 ? '' : 's'} · {n}/{total} permisos
                       </span>
-                      <span className="tail-perm-bar"><span style={{ width: `${(n / total) * 100}%` }} /></span>
+                      <span className="tail-perm-bar">
+                        <span style={{ width: `${(n / total) * 100}%` }} />
+                      </span>
                     </button>
                   </li>
                 );
@@ -492,8 +573,16 @@ function PermisosTab({ onNotificar }) {
                   </div>
                 </div>
                 <div className="tail-perm-acciones-rapidas">
-                  <button type="button" className="tail-btn-secondary sm" onClick={() => setEdicion(new Set(matriz.permisos.map((p) => p.codigo)))}>Marcar todo</button>
-                  <button type="button" className="tail-btn-secondary sm" onClick={() => setEdicion(new Set())}>Quitar todo</button>
+                  <button
+                    type="button"
+                    className="tail-btn-secondary sm"
+                    onClick={() => setEdicion(new Set(matriz.permisos.map((p) => p.codigo)))}
+                  >
+                    Marcar todo
+                  </button>
+                  <button type="button" className="tail-btn-secondary sm" onClick={() => setEdicion(new Set())}>
+                    Quitar todo
+                  </button>
                 </div>
               </header>
 
@@ -522,7 +611,12 @@ function PermisosTab({ onNotificar }) {
               <footer className="tail-perm-footer">
                 <span className="tail-cell-muted">{cambiado ? 'Hay cambios sin guardar.' : 'Sin cambios.'}</span>
                 <div className="tail-header-actions-group">
-                  <button type="button" className="tail-btn-secondary sm" disabled={!cambiado || guardando} onClick={() => setEdicion(new Set(cargo.permisos))}>
+                  <button
+                    type="button"
+                    className="tail-btn-secondary sm"
+                    disabled={!cambiado || guardando}
+                    onClick={() => setEdicion(new Set(cargo.permisos))}
+                  >
                     Descartar
                   </button>
                   <button type="button" className="tail-btn-primary sm" disabled={!cambiado || guardando} onClick={guardar}>

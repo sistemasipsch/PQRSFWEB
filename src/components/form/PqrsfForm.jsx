@@ -10,6 +10,9 @@ import SolicitudPreviewModal from './modals/SolicitudPreviewModal';
 import AdjuntoLightbox from './modals/AdjuntoLightbox';
 import RadicacionExitosaModal from './modals/RadicacionExitosaModal';
 import TratamientoDatosModal from './modals/TratamientoDatosModal';
+import ModalAnuncio from './modals/ModalAnuncio';
+import FondoCargando from './modals/FondoCargando';
+import useModalFormulario from '../../hooks/useModalFormulario';
 import { VERSION_POLITICA_DATOS } from '../../constants/politicaDatos';
 import '../../styles/form.css';
 
@@ -29,6 +32,8 @@ export default function PqrsfForm() {
   // Tratamiento de datos: sin aceptarlo el formulario queda bloqueado
   const [aceptoDatos, setAceptoDatos] = useState(false);
   const [modalDatos, setModalDatos] = useState('aceptar'); // 'aceptar' | 'ver' | null
+  // Modal informativo configurado en /gestion → Modales: se muestra antes de la autorización de datos
+  const anuncio = useModalFormulario('PQRSF');
 
   const mostrarError = (mensaje) => {
     setError(mensaje);
@@ -84,18 +89,26 @@ export default function PqrsfForm() {
         {aceptoDatos ? (
           <div className="datos-estado ok">
             <span>✓ Usted autorizó el tratamiento de sus datos personales.</span>
-            <button type="button" className="datos-link" onClick={() => setModalDatos('ver')}>Ver política</button>
+            <button type="button" className="datos-link" onClick={() => setModalDatos('ver')}>
+              Ver política
+            </button>
           </div>
         ) : (
           <div className="datos-estado pendiente" role="alert">
             <span>
               Para diligenciar el formulario debe aceptar la <strong>autorización de tratamiento de datos personales</strong>.
             </span>
-            <button type="button" className="btn-submit btn-inline" onClick={() => setModalDatos('aceptar')}>Leer y aceptar</button>
+            <button type="button" className="btn-submit btn-inline" onClick={() => setModalDatos('aceptar')}>
+              Leer y aceptar
+            </button>
           </div>
         )}
 
-        {error && <div className="form-error-banner" role="alert">{error}</div>}
+        {error && (
+          <div className="form-error-banner" role="alert">
+            {error}
+          </div>
+        )}
 
         <form className={`pqrs-form ${aceptoDatos ? '' : 'form-bloqueado'}`} onSubmit={revisar} noValidate aria-disabled={!aceptoDatos}>
           <fieldset className="form-fieldset-reset" disabled={!aceptoDatos}>
@@ -106,12 +119,22 @@ export default function PqrsfForm() {
         </form>
       </div>
 
-      {modalDatos && (
+      {/* Mientras se consulta si hay modal, el fondo oscuro ya está puesto: así no parpadea al aparecer */}
+      {!anuncio.listo && <FondoCargando />}
+      {anuncio.modal && <ModalAnuncio modal={anuncio.modal} onCerrar={anuncio.cerrar} />}
+
+      {anuncio.listo && !anuncio.modal && !anuncio.vistaPrevia && modalDatos && (
         <TratamientoDatosModal
           aceptado={aceptoDatos}
           soloLectura={modalDatos === 'ver'}
-          onAceptar={() => { setAceptoDatos(true); setModalDatos(null); }}
-          onRechazar={() => { setAceptoDatos(false); setModalDatos(null); }}
+          onAceptar={() => {
+            setAceptoDatos(true);
+            setModalDatos(null);
+          }}
+          onRechazar={() => {
+            setAceptoDatos(false);
+            setModalDatos(null);
+          }}
           onCerrar={() => setModalDatos(null)}
         />
       )}

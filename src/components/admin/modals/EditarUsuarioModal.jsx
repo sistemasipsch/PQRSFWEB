@@ -30,7 +30,7 @@ export default function EditarUsuarioModal({ user, usuario, onClose, onGuardado,
   const [errores, setErrores] = useState({});
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
-  const { cargos, areas, sedes } = useCatalogos();
+  const { cargos, areas, sedes, roles } = useCatalogos();
 
   const esAdminPrincipal = usuario.correo === 'admin@clinicalhouse.co';
 
@@ -150,7 +150,7 @@ export default function EditarUsuarioModal({ user, usuario, onClose, onGuardado,
             }
           >
             <select value={d.rol} onChange={set('rol')} disabled={esAdminPrincipal}>
-              {rolesAsignables(user).map(([valor, etiqueta]) => (
+              {rolesAsignables(user, roles, usuario.rol).map(([valor, etiqueta]) => (
                 <option key={valor} value={valor}>
                   {etiqueta}
                 </option>

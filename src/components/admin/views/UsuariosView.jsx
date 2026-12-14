@@ -7,6 +7,7 @@ import EliminarUsuarioModal from '../modals/EliminarUsuarioModal';
 import EditarUsuarioModal from '../modals/EditarUsuarioModal';
 import { esSuperAdmin, rolLabel } from '../../../utils/permisos';
 import { api } from '../../../services/api';
+import useCatalogos from '../../../hooks/useCatalogos';
 import { formatearFechaHora, iniciales } from '../../../utils/format';
 
 /**
@@ -16,6 +17,7 @@ import { formatearFechaHora, iniciales } from '../../../utils/format';
  */
 export default function UsuariosView({ user, onNotificar }) {
   const [usuarios, setUsuarios] = useState([]);
+  const { roles } = useCatalogos();
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
   const [modal, setModal] = useState(false);
@@ -104,7 +106,7 @@ export default function UsuariosView({ user, onNotificar }) {
                     </div>
                   </td>
                   <td>
-                    <span className={`tail-role-pill ${u.rol === 'SUPER_ADMIN' ? 'admin' : ''}`}>{rolLabel(u.rol)}</span>
+                    <span className={`tail-role-pill ${u.rol === 'SUPER_ADMIN' ? 'admin' : ''}`}>{rolLabel(u.rol, roles)}</span>
                   </td>
                   <td>
                     <div>{u.cargo || '—'}</div>

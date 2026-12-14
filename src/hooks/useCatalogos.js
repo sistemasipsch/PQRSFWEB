@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { api } from '../services/api';
 
-/** Catálogos de cargos, áreas y sedes (para listas desplegables). */
+/** Catálogos de cargos, áreas, sedes y roles (para listas desplegables). */
 export default function useCatalogos() {
   const [cargos, setCargos] = useState([]);
   const [areas, setAreas] = useState([]);
   const [sedes, setSedes] = useState([]);
+  const [roles, setRoles] = useState([]);
 
   useEffect(() => {
     let vivo = true;
@@ -21,10 +22,14 @@ export default function useCatalogos() {
       .listarSedes()
       .then((l) => vivo && setSedes(l || []))
       .catch(() => {});
+    api
+      .listarRoles()
+      .then((l) => vivo && setRoles(l || []))
+      .catch(() => {});
     return () => {
       vivo = false;
     };
   }, []);
 
-  return { cargos, areas, sedes };
+  return { cargos, areas, sedes, roles };
 }

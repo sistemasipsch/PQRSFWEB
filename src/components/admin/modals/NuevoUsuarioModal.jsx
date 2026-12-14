@@ -34,7 +34,7 @@ export default function NuevoUsuarioModal({ user, onClose, onCreado }) {
   const [errores, setErrores] = useState({});
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
-  const { cargos, areas, sedes } = useCatalogos();
+  const { cargos, areas, sedes, roles } = useCatalogos();
 
   const set = (campo) => (e) => setD({ ...d, [campo]: e.target.value });
 
@@ -125,7 +125,7 @@ export default function NuevoUsuarioModal({ user, onClose, onCreado }) {
           </Field>
           <Field label="Rol" required hint="Las funcionalidades de cada rol se definen en Configuración → Permisos">
             <select value={d.rol} onChange={set('rol')}>
-              {rolesAsignables(user).map(([valor, etiqueta]) => (
+              {rolesAsignables(user, roles).map(([valor, etiqueta]) => (
                 <option key={valor} value={valor}>
                   {etiqueta}
                 </option>

@@ -1,5 +1,6 @@
 // Permisos de funcionalidades (deben coincidir con Permiso.java).
-// El SUPER_ADMIN siempre puede todo; el resto depende de lo configurado en Configuración → Permisos.
+// El SUPER_ADMIN siempre puede todo; el resto depende de los permisos de su rol (Configuración → Permisos).
+// Los roles se crean en Configuración → Roles; estos son solo los nombres de los roles base mientras carga el catálogo.
 
 export const ROLES = {
   SUPER_ADMIN: 'Super administrador',
@@ -7,7 +8,8 @@ export const ROLES = {
   FUNCIONARIO_SIAU: 'Funcionario SIAU'
 };
 
-export const rolLabel = (rol) => ROLES[rol] || rol || '—';
+/** Nombre visible de un rol. `roles` = catálogo [{ codigo, nombre, activo }]. */
+export const rolLabel = (rol, roles = []) => roles.find((r) => r.codigo === rol)?.nombre || ROLES[rol] || rol || '—';
 
 export const esSuperAdmin = (user) => user?.rol === 'SUPER_ADMIN';
 
@@ -51,5 +53,14 @@ export const sedesAsignables = (user, sedes = []) => {
   return sedes.filter((s) => propias.has(s.nombre.toLowerCase()));
 };
 
-/** Roles que puede asignar: el coordinador de sede no crea Super Administradores. */
-export const rolesAsignables = (user) => Object.entries(ROLES).filter(([valor]) => esSuperAdmin(user) || valor !== 'SUPER_ADMIN');
+/**
+ * Roles que puede asignar, como [codigo, nombre]: los activos del catálogo (más `actual`, el que ya tiene
+ * el usuario, aunque esté inactivo). El coordinador de sede no asigna Super Administrador.
+ */
+export const rolesAsignables = (user, roles = [], actual = null) => {
+  const lista = roles.length
+    ? roles.filter((r) => r.activo || r.codigo === actual).map((r) => [r.codigo, r.nombre])
+    : Object.entries(ROLES);
+  if (actual && !lista.some(([codigo]) => codigo === actual)) lista.push([actual, rolLabel(actual, roles)]);
+  return lista.filter(([codigo]) => esSuperAdmin(user) || codigo !== 'SUPER_ADMIN' || codigo === actual);
+};

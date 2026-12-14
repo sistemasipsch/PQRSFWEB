@@ -275,9 +275,18 @@ export const api = {
     }),
   eliminarCargo: (id) => request(`/config/cargos/${id}`, { method: 'DELETE', fallbackError: 'No se pudo eliminar el cargo' }),
 
+  listarRoles: () => request('/config/roles', { fallbackError: 'Error al cargar los roles' }),
+  guardarRol: (rol) =>
+    request(rol.id ? `/config/roles/${rol.id}` : '/config/roles', {
+      method: rol.id ? 'PUT' : 'POST',
+      body: rol,
+      fallbackError: 'No se pudo guardar el rol'
+    }),
+  eliminarRol: (id) => request(`/config/roles/${id}`, { method: 'DELETE', fallbackError: 'No se pudo eliminar el rol' }),
+
   obtenerPermisos: () => request('/config/permisos', { fallbackError: 'Error al cargar los permisos' }),
-  guardarPermisos: (cargo, permisos) =>
-    request('/config/permisos', { method: 'PUT', body: { cargo, permisos }, fallbackError: 'No se pudieron guardar los permisos' }),
+  guardarPermisos: (rol, permisos) =>
+    request('/config/permisos', { method: 'PUT', body: { rol, permisos }, fallbackError: 'No se pudieron guardar los permisos' }),
 
   // ---------------------------------------------------------------- Módulo de Usuarios
   // Super Administrador (todos) y coordinadores de sede (los de sus sedes); el servidor lo verifica con la sesión.

@@ -3,12 +3,15 @@ import Modal from '../common/Modal';
 import { Alert } from '../common/Field';
 import Icon from '../common/Icon';
 import { api } from '../../../services/api';
+import useCatalogos from '../../../hooks/useCatalogos';
+import { rolLabel } from '../../../utils/permisos';
 
 /**
  * Modal de confirmación para eliminar un usuario definitivamente.
  */
 export default function EliminarUsuarioModal({ usuario, onClose, onEliminado }) {
   const [eliminando, setEliminando] = useState(false);
+  const { roles } = useCatalogos();
   const [error, setError] = useState('');
 
   const confirmarEliminar = async () => {
@@ -82,7 +85,7 @@ export default function EliminarUsuarioModal({ usuario, onClose, onEliminado }) 
             <span style={{ color: 'var(--tail-black)' }}>{usuario.correo}</span>
 
             <span style={{ color: 'var(--tail-text-body)' }}>Rol:</span>
-            <span style={{ color: 'var(--tail-black)' }}>{usuario.rol === 'SUPER_ADMIN' ? 'Super Administrador' : 'Jefe SIAU'}</span>
+            <span style={{ color: 'var(--tail-black)' }}>{rolLabel(usuario.rol, roles)}</span>
 
             <span style={{ color: 'var(--tail-text-body)' }}>Cargo:</span>
             <span style={{ color: 'var(--tail-black)' }}>{usuario.cargo || '—'}</span>

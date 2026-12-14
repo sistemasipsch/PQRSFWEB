@@ -11,7 +11,7 @@ import { formatearFechaHora } from '../../../utils/format';
 /**
  * Configuración del sistema.
  * - Tiempos de respuesta: con el permiso CONFIGURAR_TIEMPOS.
- * - Áreas, cargos y permisos: solo Super Administrador.
+ * - Sedes, áreas, cargos, roles y permisos: solo Super Administrador.
  */
 export default function ConfiguracionView({ user, onNotificar, onSlaCambiado }) {
   const superAdmin = esSuperAdmin(user);
@@ -20,6 +20,7 @@ export default function ConfiguracionView({ user, onNotificar, onSlaCambiado }) 
     superAdmin && { id: 'sedes', label: 'Sedes', icon: 'mapPin' },
     superAdmin && { id: 'areas', label: 'Áreas', icon: 'globe' },
     superAdmin && { id: 'cargos', label: 'Cargos', icon: 'user' },
+    superAdmin && { id: 'roles', label: 'Roles', icon: 'shield' },
     superAdmin && { id: 'permisos', label: 'Permisos', icon: 'shield' }
   ].filter(Boolean);
   const [tab, setTab] = useState(tabs[0]?.id);
@@ -73,11 +74,24 @@ export default function ConfiguracionView({ user, onNotificar, onSlaCambiado }) 
       {tab === 'cargos' && (
         <CatalogoTab
           titulo="Cargos"
-          descripcion="Cargos disponibles al crear o editar usuarios y en «Mi perfil»."
+          descripcion="Nombre del puesto de cada funcionario. No da permisos: los permisos los da el rol."
           singular="cargo"
           listar={api.listarCargos}
           guardar={api.guardarCargo}
           eliminar={api.eliminarCargo}
+          onNotificar={onNotificar}
+        />
+      )}
+      {tab === 'roles' && (
+        <CatalogoTab
+          titulo="Roles"
+          descripcion="Roles que se asignan a los usuarios. Cada usuario recibe los permisos de su rol; márquelos en la pestaña Permisos. El Super administrador siempre tiene todo y no se puede desactivar ni eliminar."
+          singular="rol"
+          listar={api.listarRoles}
+          guardar={api.guardarRol}
+          eliminar={api.eliminarRol}
+          fijo={(r) => r.codigo === 'SUPER_ADMIN'}
+          copiarPermisos
           onNotificar={onNotificar}
         />
       )}
@@ -226,9 +240,21 @@ function TiemposTab({ onNotificar, onSlaCambiado }) {
 }
 
 // ============================================================================
-// CATÁLOGO GENÉRICO (ÁREAS / CARGOS)
+// CATÁLOGO GENÉRICO (SEDES / ÁREAS / CARGOS / ROLES)
+// `fijo(item)`: no se puede desactivar ni eliminar. `copiarPermisos`: al crear, ofrece partir de los permisos de otro ítem (roles).
 // ============================================================================
-function CatalogoTab({ titulo, descripcion, singular, femenino = false, listar, guardar, eliminar, onNotificar }) {
+function CatalogoTab({
+  titulo,
+  descripcion,
+  singular,
+  femenino = false,
+  listar,
+  guardar,
+  eliminar,
+  fijo = () => false,
+  copiarPermisos = false,
+  onNotificar
+}) {
   const [items, setItems] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
@@ -327,12 +353,16 @@ function CatalogoTab({ titulo, descripcion, singular, femenino = false, listar, 
                       <button type="button" className="tail-icon-action-btn" title="Editar" onClick={() => setEditando(i)}>
                         <Icon name="edit" size={15} />
                       </button>
-                      <button type="button" className="tail-btn-secondary sm" onClick={() => alternarActivo(i)}>
-                        {i.activo ? 'Desactivar' : 'Activar'}
-                      </button>
-                      <button type="button" className="tail-icon-action-btn danger" title="Eliminar" onClick={() => setBorrar(i)}>
-                        <Icon name="trash" size={15} />
-                      </button>
+                      {!fijo(i) && (
+                        <>
+                          <button type="button" className="tail-btn-secondary sm" onClick={() => alternarActivo(i)}>
+                            {i.activo ? 'Desactivar' : 'Activar'}
+                          </button>
+                          <button type="button" className="tail-icon-action-btn danger" title="Eliminar" onClick={() => setBorrar(i)}>
+                            <Icon name="trash" size={15} />
+                          </button>
+                        </>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -347,6 +377,7 @@ function CatalogoTab({ titulo, descripcion, singular, femenino = false, listar, 
           item={editando}
           singular={singular}
           femenino={femenino}
+          copiarDe={copiarPermisos && !editando.id ? items.filter((i) => i.activo) : null}
           onClose={() => setEditando(null)}
           onGuardar={async (datos) => {
             await guardar(datos);
@@ -373,9 +404,10 @@ function CatalogoTab({ titulo, descripcion, singular, femenino = false, listar, 
   );
 }
 
-function CatalogoItemModal({ item, singular, femenino = false, onClose, onGuardar }) {
+function CatalogoItemModal({ item, singular, femenino = false, copiarDe = null, onClose, onGuardar }) {
   const [nombre, setNombre] = useState(item.nombre || '');
   const [descripcion, setDescripcion] = useState(item.descripcion || '');
+  const [base, setBase] = useState('');
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
 
@@ -385,7 +417,13 @@ function CatalogoItemModal({ item, singular, femenino = false, onClose, onGuarda
     setGuardando(true);
     setError('');
     try {
-      await onGuardar({ ...item, nombre: nombre.trim(), descripcion: descripcion.trim(), activo: item.id ? item.activo : true });
+      await onGuardar({
+        ...item,
+        nombre: nombre.trim(),
+        descripcion: descripcion.trim(),
+        activo: item.id ? item.activo : true,
+        ...(copiarDe && base ? { copiarDe: base } : {})
+      });
     } catch (err) {
       setError(err.message);
       setGuardando(false);
@@ -417,6 +455,18 @@ function CatalogoItemModal({ item, singular, femenino = false, onClose, onGuarda
               placeholder="Opcional"
             />
           </Field>
+          {copiarDe && (
+            <Field label="Permisos iniciales" hint="Después puede ajustarlos en la pestaña Permisos.">
+              <select value={base} onChange={(e) => setBase(e.target.value)}>
+                <option value="">Sin permisos (los marco después)</option>
+                {copiarDe.map((r) => (
+                  <option key={r.codigo} value={r.codigo}>
+                    Copiar los de «{r.nombre}»
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
         </div>
         <div className="tail-modal-footer">
           <button type="button" className="tail-btn-secondary" onClick={onClose}>
@@ -432,20 +482,20 @@ function CatalogoItemModal({ item, singular, femenino = false, onClose, onGuarda
 }
 
 // ============================================================================
-// PERMISOS POR CARGO
+// PERMISOS POR ROL
 // ============================================================================
 function PermisosTab({ onNotificar }) {
   const [matriz, setMatriz] = useState(null);
-  const [sel, setSel] = useState(null); // nombre del cargo seleccionado
+  const [sel, setSel] = useState(null); // código del rol seleccionado
   const [edicion, setEdicion] = useState(new Set());
   const [filtro, setFiltro] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState('');
 
-  const aplicar = useCallback((m, cargoSel) => {
+  const aplicar = useCallback((m, rolSel) => {
     setMatriz(m);
-    const actual = m.cargos.find((c) => c.cargo === cargoSel) || m.cargos[0] || null;
-    setSel(actual?.cargo || null);
+    const actual = m.roles.find((c) => c.rol === rolSel) || m.roles[0] || null;
+    setSel(actual?.rol || null);
     setEdicion(new Set(actual?.permisos || []));
   }, []);
 
@@ -475,15 +525,15 @@ function PermisosTab({ onNotificar }) {
   }
 
   const total = matriz.permisos.length;
-  const cargo = matriz.cargos.find((c) => c.cargo === sel);
-  const original = new Set(cargo?.permisos || []);
-  const cambiado = !!cargo && (original.size !== edicion.size || [...edicion].some((c) => !original.has(c)));
-  const visibles = matriz.cargos.filter((c) => c.cargo.toLowerCase().includes(filtro.trim().toLowerCase()));
+  const rol = matriz.roles.find((c) => c.rol === sel);
+  const original = new Set(rol?.permisos || []);
+  const cambiado = !!rol && (original.size !== edicion.size || [...edicion].some((c) => !original.has(c)));
+  const visibles = matriz.roles.filter((c) => c.nombre.toLowerCase().includes(filtro.trim().toLowerCase()));
 
   const seleccionar = (c) => {
-    if (c.cargo === sel) return;
-    if (cambiado && !window.confirm(`Hay cambios sin guardar en «${sel}». ¿Descartarlos?`)) return;
-    setSel(c.cargo);
+    if (c.rol === sel) return;
+    if (cambiado && !window.confirm(`Hay cambios sin guardar en «${rol?.nombre}». ¿Descartarlos?`)) return;
+    setSel(c.rol);
     setEdicion(new Set(c.permisos));
   };
 
@@ -504,7 +554,7 @@ function PermisosTab({ onNotificar }) {
     setGuardando(true);
     try {
       aplicar(await api.guardarPermisos(sel, [...edicion]), sel);
-      onNotificar('exito', `Permisos del cargo «${sel}» guardados. Se aplican cuando esos usuarios recarguen el panel.`);
+      onNotificar('exito', `Permisos del rol «${rol?.nombre}» guardados. Se aplican cuando esos usuarios recarguen el panel.`);
     } catch (e) {
       onNotificar('error', e.message);
     } finally {
@@ -516,35 +566,35 @@ function PermisosTab({ onNotificar }) {
     <div className="tail-table-card">
       <div className="tail-table-toolbar">
         <div>
-          <div className="tail-card-title">Permisos de funcionalidades por cargo</div>
+          <div className="tail-card-title">Permisos de funcionalidades por rol</div>
           <div className="tail-card-sub">
-            Cada usuario recibe los permisos de su cargo. El Super Administrador siempre tiene todos; Áreas, Cargos y Permisos son
-            exclusivos de él. Los coordinadores de sede (permiso del grupo «Usuarios») administran solo los usuarios de sus sedes; para
-            que vean únicamente sus sedes, quite a su cargo «Ver todas las sedes». Los cargos se crean en la pestaña Cargos.
+            Cada usuario recibe los permisos de su rol. El Super Administrador siempre tiene todos; Sedes, Áreas, Cargos, Roles y
+            Permisos son exclusivos de él. Los coordinadores de sede (permiso del grupo «Usuarios») administran solo los usuarios de sus
+            sedes; para que vean únicamente sus sedes, quite a su rol «Ver todas las sedes». Los roles se crean en la pestaña Roles.
           </div>
         </div>
       </div>
 
-      {!matriz.cargos.length ? (
-        <div className="tail-chart-empty">No hay cargos. Créelos en la pestaña Cargos.</div>
+      {!matriz.roles.length ? (
+        <div className="tail-chart-empty">No hay roles. Créelos en la pestaña Roles.</div>
       ) : (
         <div className="tail-perm-layout">
           <aside className="tail-perm-cargos">
             <input
               type="search"
               className="tail-perm-buscar"
-              placeholder={`Buscar entre ${matriz.cargos.length} cargos…`}
+              placeholder={`Buscar entre ${matriz.roles.length} roles…`}
               value={filtro}
               onChange={(e) => setFiltro(e.target.value)}
             />
             <ul>
               {visibles.map((c) => {
-                const n = c.cargo === sel ? edicion.size : c.permisos.length;
+                const n = c.rol === sel ? edicion.size : c.permisos.length;
                 return (
-                  <li key={c.cargo}>
-                    <button type="button" className={`tail-perm-cargo ${c.cargo === sel ? 'active' : ''}`} onClick={() => seleccionar(c)}>
+                  <li key={c.rol}>
+                    <button type="button" className={`tail-perm-cargo ${c.rol === sel ? 'active' : ''}`} onClick={() => seleccionar(c)}>
                       <span className="tail-perm-cargo-nombre">
-                        {c.cargo}
+                        {c.nombre}
                         {!c.activo && <span className="tail-perm-tag">Inactivo</span>}
                       </span>
                       <span className="tail-perm-cargo-meta">
@@ -561,15 +611,15 @@ function PermisosTab({ onNotificar }) {
             </ul>
           </aside>
 
-          {cargo && (
+          {rol && (
             <section className="tail-perm-detalle">
               <header className="tail-perm-detalle-head">
                 <div>
-                  <h4>{cargo.cargo}</h4>
+                  <h4>{rol.nombre}</h4>
                   <div className="tail-cell-sub">
-                    {cargo.usuarios.length
-                      ? cargo.usuarios.map((u) => `${u.nombre}${u.rol === 'SUPER_ADMIN' ? ' (Super admin: tiene todo)' : ''}`).join(' · ')
-                      : 'Ningún usuario tiene este cargo todavía.'}
+                    {rol.usuarios.length
+                      ? rol.usuarios.map((u) => u.nombre).join(' · ')
+                      : 'Ningún usuario tiene este rol todavía.'}
                   </div>
                 </div>
                 <div className="tail-perm-acciones-rapidas">
@@ -615,7 +665,7 @@ function PermisosTab({ onNotificar }) {
                     type="button"
                     className="tail-btn-secondary sm"
                     disabled={!cambiado || guardando}
-                    onClick={() => setEdicion(new Set(cargo.permisos))}
+                    onClick={() => setEdicion(new Set(rol.permisos))}
                   >
                     Descartar
                   </button>

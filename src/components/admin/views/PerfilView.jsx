@@ -18,7 +18,7 @@ export default function PerfilView({ user, onUserUpdate }) {
   const [errores, setErrores] = useState({});
   const [mensaje, setMensaje] = useState(null);
   const [guardando, setGuardando] = useState(false);
-  const { cargos } = useCatalogos();
+  const { cargos, roles } = useCatalogos();
   const firmaGuardada = { ...FIRMA_VACIA, ...(user?.firma || {}) };
   const [firma, setFirma] = useState(firmaGuardada);
   const [guardandoFirma, setGuardandoFirma] = useState(false);
@@ -84,7 +84,7 @@ export default function PerfilView({ user, onUserUpdate }) {
         <span className="tail-user-avatar xl">{iniciales(datos.nombre || user?.nombre)}</span>
         <h3>{user?.nombre}</h3>
         <p>{user?.cargo || 'Funcionario SIAU'}</p>
-        <span className={`tail-role-pill ${user?.rol === 'SUPER_ADMIN' ? 'admin' : ''}`}>{rolLabel(user?.rol)}</span>
+        <span className={`tail-role-pill ${user?.rol === 'SUPER_ADMIN' ? 'admin' : ''}`}>{rolLabel(user?.rol, roles)}</span>
         <div className="tail-profile-mail">{user?.correo}</div>
       </section>
 

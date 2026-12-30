@@ -196,10 +196,6 @@
 
 /* Documento y Email en la misma fila (Tipo doc + Número doc + Email) */
 
-.grid-doc-email {
-  grid-template-columns: 1fr 1fr 1.5fr;
-}
-
 /* 2 Columnas (Dirección y Teléfono / Personalmente) */
 
 .grid-2 {
@@ -1202,7 +1198,6 @@ textarea {
   }
 
   .grid-4,
-  .grid-doc-email,
   .grid-2,
   .grid-3 {
     grid-template-columns: 1fr;
@@ -1484,7 +1479,69 @@ button.preview-thumbnail-box:disabled {
   .datos-acciones {
     flex-direction: column-reverse;
   }
+  .datos-acciones .btn-admin-header {
+    justify-content: center;
+    margin: 0;
+    text-align: center;
+  }
   .datos-acciones button {
     width: 100%;
+  }
+}
+
+/* Observaciones de la PQRSF (opcional) */
+.observaciones-row {
+  margin-top: 20px;
+}
+textarea.observaciones-textarea {
+  min-height: 90px;
+}
+input:disabled::placeholder {
+  font-style: italic;
+}
+
+/* Firma dibujada y C.C. */
+.firma-row {
+  grid-template-columns: minmax(0, 640px) minmax(200px, 300px);
+  align-items: end;
+  margin-top: 20px;
+}
+.campo-firma-cabecera {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.campo-firma-lienzo {
+  position: relative;
+  border: 1px dashed #a0aec0;
+  border-radius: 6px;
+  background: #fff;
+}
+.campo-firma-lienzo canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: crosshair;
+  touch-action: none;
+}
+.campo-firma-guia {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--input-placeholder);
+  font-size: 13px;
+  pointer-events: none;
+}
+.firma-imagen {
+  display: block;
+  max-width: 260px;
+  width: 100%;
+  border-bottom: 1px solid #a0aec0;
+}
+@media (max-width: 768px) {
+  .firma-row {
+    grid-template-columns: 1fr;
   }
 }

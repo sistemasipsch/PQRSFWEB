@@ -1,12 +1,12 @@
 import React from 'react';
 import PersonaFields from './PersonaFields';
 import CampoSede from '../fields/CampoSede';
-import { SelectField, TextField } from '../fields/FormFields';
+import { EmailField, SelectField, TextField } from '../fields/FormFields';
 import { POBLACIONES, REGIMENES, hoyISO } from '../../../constants/formulario';
 
-/** Sección 1: datos del familiar/acompañante y del paciente. */
-export default function DatosBasicosSection({ form }) {
-  const { datos, onChange } = form;
+/** Sección 1: datos del familiar/acompañante y del paciente. `conSede={false}` si la sede se pide en otra parte. */
+export default function DatosBasicosSection({ form, conSede = true }) {
+  const { datos, onChange, erroresEmail } = form;
 
   return (
     <section className="form-card-block">
@@ -45,7 +45,8 @@ export default function DatosBasicosSection({ form }) {
       <fieldset className="form-fieldset">
         <PersonaFields prefijo="pac" etiquetaTelefono="Teléfono del Paciente" form={form} />
 
-        <div className="form-row grid-3">
+        <div className="form-row grid-4">
+          <EmailField name="pacEmail" label="E-Mail" datos={datos} onChange={onChange} invalido={erroresEmail.pacEmail} />
           <SelectField
             name="pacRegimen"
             label="Régimen de afiliación al SGSSS"
@@ -62,12 +63,22 @@ export default function DatosBasicosSection({ form }) {
             datos={datos}
             onChange={onChange}
           />
-          <SelectField name="pacPoblacion" label="Tipo de población:" required opciones={POBLACIONES} datos={datos} onChange={onChange} />
+          <SelectField
+            name="pacPoblacion"
+            label="Tipo de población:"
+            required
+            placeholder="Seleccione"
+            opciones={POBLACIONES}
+            datos={datos}
+            onChange={onChange}
+          />
         </div>
 
-        <div className="form-row grid-3">
-          <CampoSede datos={datos} onChange={onChange} label="Sede donde fue atendido(a):" />
-        </div>
+        {conSede && (
+          <div className="form-row grid-3">
+            <CampoSede datos={datos} onChange={onChange} label="Sede donde fue atendido(a):" />
+          </div>
+        )}
       </fieldset>
     </section>
   );

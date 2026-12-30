@@ -1,0 +1,508 @@
+/* Radicación manual (/gestion): los mismos formularios públicos, más anchos y compactos para el funcionario.
+   Todo va dentro de .radicar-manual: los formularios públicos no cambian. */
+.form-container.radicar-manual {
+  max-width: 1680px;
+}
+.radicar-manual .form-fieldset-reset {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+}
+.radicar-manual .form-card-block {
+  border-radius: 12px;
+  padding: 24px 28px;
+}
+.radicar-manual .radicar-datos {
+  margin-bottom: 22px;
+}
+.radicar-manual .form-section-header {
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+}
+/* Pago a un tercero sin marcar: la tarjeta queda en una sola línea */
+.radicar-manual .form-section-header:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.radicar-manual .section-title {
+  margin-bottom: 2px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.radicar-manual .section-subtitle {
+  font-size: 12px;
+}
+.radicar-manual .reception-date-box {
+  padding: 6px 12px;
+}
+.radicar-manual .subsection-divider {
+  margin: 24px 0 16px;
+  padding-top: 18px;
+}
+/* Los nombres largos se cortan con «…» sin quedar debajo de la flecha */
+.radicar-manual .select-wrapper select {
+  padding-right: 30px;
+  text-overflow: ellipsis;
+}
+.radicar-manual .submit-action-row {
+  margin-top: 20px;
+}
+.radicar-manual .terminos-box {
+  max-height: 96px;
+}
+.radicar-manual textarea {
+  min-height: 120px;
+}
+.radicar-manual textarea.observaciones-textarea {
+  min-height: 76px;
+}
+.radicar-manual .tercero-check {
+  margin: 0;
+}
+
+/* Tipo de persona: la etiqueta y las opciones en una sola línea */
+@media (min-width: 769px) {
+  .radicar-manual .persona-tipo {
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+    max-width: 620px;
+  }
+  .radicar-manual .persona-tipo > label {
+    margin: 0;
+    white-space: nowrap;
+  }
+  .radicar-manual .persona-tipo .tipo-cuenta-row {
+    flex: 1;
+  }
+}
+
+@media (min-width: 1100px) {
+  .radicar-manual .form-section-header {
+    align-items: center;
+  }
+  /* Los campos de cada bloque se acomodan en una sola cuadrícula de 4 columnas (6 en pantallas anchas) */
+  .radicar-manual .form-fieldset {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px 20px;
+    align-items: start;
+  }
+  .radicar-manual .form-fieldset > .form-row {
+    display: contents;
+  }
+  .radicar-manual .form-fieldset .full-width,
+  .radicar-manual .form-fieldset .persona-tipo,
+  .radicar-manual .form-fieldset > p {
+    grid-column: 1 / -1;
+  }
+  .radicar-manual .form-group:has(> #entidad),
+  .radicar-manual .form-group:has(> .select-wrapper > #entidad),
+  .radicar-manual .form-group:has(#banco),
+  .radicar-manual .form-group:has(#numeroCuenta),
+  .radicar-manual .form-group:has(> .tipo-cuenta-row):not(.persona-tipo) {
+    grid-column: span 2;
+  }
+
+  /* Dos columnas: los datos cortos a la izquierda y el texto largo a la derecha */
+  .radicar-manual .seccion-descripcion .form-fieldset,
+  .radicar-manual .seccion-transaccion .form-fieldset {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto 1fr;
+    gap: 18px 24px;
+    align-items: stretch;
+  }
+  .radicar-manual .seccion-descripcion .grid-select-peticion {
+    display: grid;
+    grid-template-columns: 1fr;
+    row-gap: 12px;
+    margin: 0;
+  }
+  .radicar-manual .seccion-descripcion .form-group.full-width,
+  .radicar-manual .seccion-transaccion .form-group.full-width {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .radicar-manual .seccion-descripcion .form-group.full-width textarea,
+  .radicar-manual .seccion-transaccion .form-group.full-width textarea {
+    flex: 1;
+  }
+  .radicar-manual .seccion-transaccion .form-group:not(.full-width) {
+    grid-column: 1;
+  }
+  .radicar-manual .seccion-descripcion .attachments-wrapper {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .radicar-manual .doc-slot-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  /* El nombre del archivo arriba y los botones debajo, para que el nombre se alcance a leer */
+  .radicar-manual .doc-slot-file {
+    flex-wrap: wrap;
+  }
+  .radicar-manual .doc-slot-actions {
+    width: 100%;
+  }
+  .radicar-manual .encuesta-abiertas {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .radicar-manual .encuesta-abiertas .form-row {
+    margin: 0;
+    align-items: stretch;
+  }
+  .radicar-manual .encuesta-abiertas .form-group {
+    justify-content: space-between;
+  }
+}
+
+@media (min-width: 1600px) {
+  .radicar-manual .form-card-block:not(.seccion-descripcion, .seccion-transaccion, .seccion-encuesta) .form-fieldset {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .radicar-manual .form-group:has(> #famDireccion) {
+    grid-column: span 4;
+  }
+  .radicar-manual .form-group:has(#famTelefono) {
+    grid-column: span 2;
+  }
+  .radicar-manual .form-group:has(#pagadorCorreo),
+  .radicar-manual .form-group:has(#pagadorTelefono) {
+    grid-column: span 3;
+  }
+  .radicar-manual .doc-slot-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  /* Preguntas de la encuesta de a dos */
+  .radicar-manual .encuesta-preguntas {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .radicar-manual .encuesta-pregunta {
+    grid-template-columns: minmax(0, 1fr) 220px;
+  }
+}
+
+/* ---------- Aspecto del panel: azul en lugar del celeste de los formularios públicos ---------- */
+.form-container.radicar-manual {
+  --primary-cyan: #1062ea;
+  --primary-cyan-hover: #0b4fc0;
+  --primary-cyan-light: #eaf2fe;
+}
+.radicar-manual input:not([type='radio'], [type='checkbox']),
+.radicar-manual select,
+.radicar-manual textarea,
+.radicar-manual .flag-trigger-btn {
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+}
+.radicar-manual input:not([type='radio'], [type='checkbox']):focus,
+.radicar-manual select:focus,
+.radicar-manual textarea:focus {
+  border-color: #1062ea;
+  box-shadow: 0 0 0 3px rgba(16, 98, 234, 0.14);
+}
+.radicar-manual .required {
+  color: #dc2626;
+}
+.radicar-manual .form-tip-box {
+  border-left: 0;
+  border-radius: 10px;
+  color: #1e3a6e;
+}
+.radicar-manual .channel-option-card,
+.radicar-manual .response-channel-block,
+.radicar-manual .reception-date-box {
+  border-radius: 12px;
+}
+.radicar-manual .section-title {
+  font-size: 16px;
+  color: #111827;
+}
+.radicar-manual .btn-submit {
+  border-radius: 10px;
+  box-shadow: none;
+}
+.radicar-manual .submit-action-row {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 18px;
+  border-top: 1px solid #edf2f7;
+}
+
+/* ---------- Pasos ---------- */
+.radicar-paso-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin-bottom: 16px;
+}
+.radicar-paso-sede {
+  margin-top: 26px;
+  padding-top: 24px;
+  border-top: 1px solid #edf2f7;
+}
+.radicar-paso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: #111827;
+}
+.radicar-paso-marca {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 2px solid #cbd5e1;
+  border-radius: 50%;
+  color: #ffffff;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.radicar-paso.listo .radicar-paso-marca {
+  border-color: #16a34a;
+  background: #16a34a;
+}
+.radicar-autor {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #f3f4f6;
+  font-size: 13px;
+  color: #4b5563;
+}
+.radicar-autor strong {
+  font-weight: 600;
+  color: #111827;
+}
+
+/* ---------- Qué va a radicar ---------- */
+.radicar-manual .radicar-tipos {
+  gap: 16px;
+}
+.radicar-manual .radicar-tipo {
+  position: relative;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 20px 20px;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 14px;
+  background: #ffffff;
+  text-align: center;
+  transition:
+    border-color 0.18s,
+    background 0.18s,
+    box-shadow 0.18s,
+    transform 0.18s;
+}
+.radicar-manual .radicar-tipo:hover {
+  border-color: #a9c7f8;
+  box-shadow: 0 6px 18px rgba(17, 24, 39, 0.07);
+  transform: translateY(-2px);
+}
+.radicar-manual .radicar-tipo.activo {
+  border-color: #1062ea;
+  background: #f5f9ff;
+}
+.radicar-manual .radicar-tipo-icono {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+}
+.radicar-manual .radicar-tipo strong {
+  font-size: 16px;
+}
+.radicar-manual .radicar-tipo small {
+  margin-top: 4px;
+}
+.radicar-tipo-check {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #d1d5db;
+  border-radius: 50%;
+  color: #ffffff;
+}
+.radicar-tipo.activo .radicar-tipo-check {
+  border-color: #1062ea;
+  background: #1062ea;
+}
+
+/* ---------- Autorización: al confirmarla se abre el formulario ---------- */
+.radicar-manual .radicar-autorizacion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+  margin-bottom: 22px;
+}
+.radicar-manual .radicar-autorizacion.ok {
+  padding-block: 14px;
+}
+.radicar-manual .radicar-autorizacion p {
+  margin: 6px 0 0 32px;
+  font-size: 14px;
+  color: #6b7280;
+}
+.radicar-manual .form-bloqueado {
+  display: none;
+}
+.radicar-manual .pqrs-form:not(.form-bloqueado) {
+  animation: radicar-abrir 0.35s ease-out;
+}
+@keyframes radicar-abrir {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Tipo de PQRSF en fichas ---------- */
+.fichas-titulo {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #2d3748;
+}
+.fichas-tipo {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.radicar-manual .fichas-tipo label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 42px;
+  margin: 0;
+  padding: 8px;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 10px;
+  background: #ffffff;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #374151;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.radicar-manual .fichas-tipo label:hover {
+  border-color: #a9c7f8;
+}
+.radicar-manual .fichas-tipo label.activa {
+  border-color: #1062ea;
+  background: #eaf2fe;
+  font-weight: 600;
+  color: #1062ea;
+}
+.fichas-tipo input {
+  position: absolute;
+  opacity: 0;
+}
+.fichas-tipo label:focus-within {
+  outline: 2px solid #1062ea;
+  outline-offset: 2px;
+}
+@media (max-width: 560px) {
+  .fichas-tipo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.radicar-manual .attachments-limit-notice {
+  border-left: 0;
+  border-radius: 10px;
+  background-color: #eaf2fe;
+}
+
+/* Formato del buzón físico: al subirlo, la hoja queda al lado del formulario mientras se revisa */
+.formato-escaneado-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.formato-escaneado-barra small {
+  display: block;
+  font-size: 12.5px;
+  color: #64748b;
+}
+.formato-escaneado-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 1px solid #a9c8f5;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1e40af;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.formato-escaneado-boton.ocupado {
+  opacity: 0.6;
+  cursor: progress;
+}
+.formato-escaneado-notas {
+  margin: 14px 0 0;
+  padding: 10px 14px 10px 30px;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1e40af;
+  font-size: 13px;
+}
+.formato-escaneado-hoja {
+  width: 100%;
+  height: 70vh;
+  margin-top: 14px;
+  overflow: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+.formato-escaneado-hoja img {
+  display: block;
+  width: 100%;
+}
+@media (min-width: 1100px) {
+  .radicar-manual .form-fieldset-reset.con-hoja {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: start;
+  }
+  .radicar-manual .con-hoja > * {
+    grid-column: 2;
+  }
+  .radicar-manual .con-hoja > .formato-escaneado {
+    position: sticky;
+    top: 84px;
+    grid-row: 1 / span 20;
+    grid-column: 1;
+    padding: 18px;
+  }
+  /* Con media pantalla caben dos campos por fila */
+  .radicar-manual .con-hoja .form-fieldset {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

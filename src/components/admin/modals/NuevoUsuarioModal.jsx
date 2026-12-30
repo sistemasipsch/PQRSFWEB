@@ -3,11 +3,13 @@ import Modal from '../common/Modal';
 import Field, { Alert } from '../common/Field';
 import PasswordField from '../common/PasswordField';
 import { api } from '../../../services/api';
+import { propsNombre } from '../../../utils/validacion';
 import useCatalogos from '../../../hooks/useCatalogos';
-import { esSuperAdmin, rolesAsignables, sedesAsignables } from '../../../utils/permisos';
+import { enTodas, esSuperAdmin, rolesAsignables, sedesAsignables } from '../../../utils/permisos';
 import FirmaCampos from '../common/FirmaCampos';
 import { FIRMA_VACIA } from '../../../constants/firma';
 import SelectorSedes from '../common/SelectorSedes';
+import { areaEnSedes, areasDeSedes } from '../../../utils/areas';
 
 const VACIO = {
   nombre: '',
@@ -28,6 +30,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  */
 export default function NuevoUsuarioModal({ user, onClose, onCreado }) {
   const admin = esSuperAdmin(user);
+  const todas = enTodas(user, 'CREAR_USUARIOS');
   const [d, setD] = useState(() =>
     admin ? VACIO : { ...VACIO, rol: 'FUNCIONARIO_SIAU', sedes: user?.sedes?.length === 1 ? [...user.sedes] : [] }
   );
@@ -35,6 +38,12 @@ export default function NuevoUsuarioModal({ user, onClose, onCreado }) {
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
   const { cargos, areas, sedes, roles } = useCatalogos();
+
+  /** El área debe existir en alguna de las sedes del usuario: si deja de estar, se quita. */
+  const cambiarSedes = (nuevas) => {
+    const actual = areas.find((a) => a.nombre === d.area);
+    setD({ ...d, sedes: nuevas, area: actual && !areaEnSedes(actual, nuevas) ? '' : d.area });
+  };
 
   const set = (campo) => (e) => setD({ ...d, [campo]: e.target.value });
 
@@ -45,7 +54,7 @@ export default function NuevoUsuarioModal({ user, onClose, onCreado }) {
     if (!EMAIL.test(d.correo.trim())) errs.correo = 'Correo no válido.';
     if (d.password.length < 8) errs.password = 'Mínimo 8 caracteres.';
     if (d.password !== d.confirmPassword) errs.confirmPassword = 'Las contraseñas no coinciden.';
-    if (!admin && !d.sedes.length) errs.sedes = 'Elija al menos una de sus sedes.';
+    if (!todas && !d.sedes.length) errs.sedes = 'Elija al menos una de sus sedes.';
     setErrores(errs);
     if (Object.keys(errs).length) return;
 
@@ -80,7 +89,13 @@ export default function NuevoUsuarioModal({ user, onClose, onCreado }) {
             </Alert>
           )}
           <Field label="Nombre completo" required error={errores.nombre}>
-            <input type="text" value={d.nombre} onChange={set('nombre')} placeholder="Escribe el nombre completo" autoFocus />
+            <input
+              type="text"
+              value={d.nombre}
+              {...propsNombre((nombre) => setD((actual) => ({ ...actual, nombre })))}
+              placeholder="Escribe el nombre completo"
+              autoFocus
+            />
           </Field>
           <Field label="Correo institucional" required error={errores.correo}>
             <input type="email" value={d.correo} onChange={set('correo')} placeholder="Ej. nombre@clinicalhouse.co" />
@@ -98,30 +113,28 @@ export default function NuevoUsuarioModal({ user, onClose, onCreado }) {
                   ))}
               </select>
             </Field>
-            <Field label="Área">
+            <Field label="Área" hint={d.sedes.length ? 'Áreas de las sedes elegidas' : undefined}>
               <select value={d.area} onChange={set('area')}>
                 <option value="">Sin área</option>
-                {areas
-                  .filter((a) => a.activo)
-                  .map((a) => (
-                    <option key={a.id} value={a.nombre}>
-                      {a.nombre}
-                    </option>
-                  ))}
+                {areasDeSedes(areas, d.sedes).map((a) => (
+                  <option key={a.id} value={a.nombre}>
+                    {a.nombre}
+                  </option>
+                ))}
               </select>
             </Field>
           </div>
           <Field
             label="Sedes"
-            required={!admin}
+            required={!todas}
             error={errores.sedes}
             hint={
-              admin
-                ? 'Puede elegir varias (p. ej. coordinadores). Verá solo las solicitudes de estas sedes y las que llegan sin sede, salvo que su cargo tenga el permiso «Ver todas las sedes».'
+              todas
+                ? 'Puede elegir varias (p. ej. coordinadores). Verá solo las solicitudes de estas sedes y las que llegan sin sede, salvo en los permisos que su rol tenga en todas las sedes.'
                 : 'Solo puede asignar sus sedes. El usuario verá únicamente las solicitudes de estas sedes.'
             }
           >
-            <SelectorSedes sedes={sedesAsignables(user, sedes)} valor={d.sedes} onChange={(v) => setD({ ...d, sedes: v })} />
+            <SelectorSedes sedes={sedesAsignables(user, sedes, 'CREAR_USUARIOS')} valor={d.sedes} onChange={cambiarSedes} />
           </Field>
           <Field label="Rol" required hint="Las funcionalidades de cada rol se definen en Configuración → Permisos">
             <select value={d.rol} onChange={set('rol')}>

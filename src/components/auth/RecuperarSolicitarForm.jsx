@@ -38,7 +38,7 @@ export default function RecuperarSolicitarForm({ correoInicial = '', onEnviado, 
         />
       </div>
 
-      <button type="submit" className="login-btn" disabled={cargando}>
+      <button type="submit" className="login-btn" aria-busy={cargando} disabled={cargando}>
         {cargando ? 'Enviando correo…' : 'Enviar código al correo'}
       </button>
 

@@ -5,27 +5,43 @@ import { TIPOS_SOLICITUD } from '../../../constants/pqrsf';
 
 const OPCIONES_TIPO = TIPOS_SOLICITUD.map((t) => ({ value: t.value, label: t.value }));
 
-/** Sección 2: tipo de solicitud, descripción y adjuntos. */
-export default function DescripcionSection({ form, adjuntos, onVerPreliminar }) {
+/** Sección 2: tipo de solicitud, descripción y adjuntos. `tipoEnFichas`: el tipo se elige con botones (radicación manual). */
+export default function DescripcionSection({ form, adjuntos, onVerPreliminar, tipoEnFichas = false }) {
   const { datos, onChange } = form;
 
   return (
-    <section className="form-card-block">
+    <section className="form-card-block seccion-descripcion">
       <div className="form-section-header">
         <h2 className="section-title">2. DESCRIPCIÓN DE LA PETICIÓN, QUEJA, RECLAMO, SUGERENCIA O FELICITACIÓN</h2>
       </div>
 
       <fieldset className="form-fieldset">
         <div className="form-row grid-select-peticion">
-          <SelectField
-            name="tipoPeticion"
-            label="Tipo de Solicitud (Seleccione)"
-            required
-            opciones={OPCIONES_TIPO}
-            datos={datos}
-            onChange={onChange}
-            className="col-tipo"
-          />
+          {tipoEnFichas ? (
+            <div className="form-group col-tipo">
+              <span className="fichas-titulo" id="tipoPeticion-titulo">
+                Tipo de solicitud <span className="required">*</span>
+              </span>
+              <div className="fichas-tipo" role="radiogroup" aria-labelledby="tipoPeticion-titulo">
+                {TIPOS_SOLICITUD.map((t) => (
+                  <label key={t.value} className={datos.tipoPeticion === t.value ? 'activa' : ''}>
+                    <input type="radio" name="tipoPeticion" value={t.value} checked={datos.tipoPeticion === t.value} onChange={onChange} />
+                    {t.label}
+                  </label>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <SelectField
+              name="tipoPeticion"
+              label="Tipo de Solicitud (Seleccione)"
+              required
+              opciones={OPCIONES_TIPO}
+              datos={datos}
+              onChange={onChange}
+              className="col-tipo"
+            />
+          )}
           <div className="form-tip-box">
             <p>
               <strong>Nota:</strong> Diligencie de forma clara los hechos, fechas y personas involucradas para facilitar la gestión oportuna

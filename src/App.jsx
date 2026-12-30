@@ -11,7 +11,12 @@ import useRuta from './hooks/useRuta';
 const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard'));
 
 /** Mientras se descarga el panel: su mismo color de fondo (evita el destello blanco al entrar a /gestion). */
-const FondoPanel = () => <div style={{ minHeight: '100vh', background: '#f7f8fa' }} aria-busy="true" />;
+const FondoPanel = () => (
+  <div className="panel-cargando" role="status" aria-label="Cargando el panel">
+    <img src="/assets/logo-clinical-house.png" alt="" />
+    <span />
+  </div>
+);
 
 const FORMULARIOS = {
   pqrsf: PqrsfForm,

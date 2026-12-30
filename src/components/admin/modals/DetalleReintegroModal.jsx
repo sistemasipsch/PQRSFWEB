@@ -2,24 +2,30 @@ import React, { useEffect, useState } from 'react';
 import Modal from '../common/Modal';
 import Icon from '../common/Icon';
 import { EstadoBadge } from '../common/Badges';
+import BotonVistaPrevia from '../../common/BotonVistaPrevia';
 import FilePreviewModal from './FilePreviewModal';
+import SolucionTab from '../common/SolucionTab';
 import { api } from '../../../services/api';
+import { puedeEn } from '../../../utils/permisos';
 import { estadoLabel, normalizarEstado } from '../../../constants/pqrsf';
 import { etiquetaDocumento } from '../../../constants/reintegro';
 import { formatearBytes, formatearFechaHora } from '../../../utils/format';
-import { imprimirReporteReintegro } from '../../../utils/imprimir';
+import { excelReintegro, pdfReintegro } from '../../../utils/documentos';
 
 /** Persona natural / jurídica (las solicitudes anteriores al cambio no tienen tipo). */
 const tipoPersona = (tipo) => ({ NATURAL: 'Natural', JURIDICA: 'Jurídica' })[tipo] || '—';
 
+const PERMISO_TAB = { adjuntos: 'ADJUNTOS_REINTEGROS', solucion: 'SOLUCION_REINTEGROS', traza: 'TRAZA_REINTEGROS' };
+
 const TABS = [
   { id: 'solicitud', label: 'Solicitud' },
   { id: 'adjuntos', label: 'Documentos' },
+  { id: 'solucion', label: 'Solución' },
   { id: 'traza', label: 'Trazabilidad' }
 ];
 
 /** Detalle de una solicitud de reintegro: datos, documentos soporte y trazabilidad. */
-export default function DetalleReintegroModal({ reintegro: inicial, user, onClose }) {
+export default function DetalleReintegroModal({ user, reintegro: inicial, onClose }) {
   const [r, setR] = useState(inicial);
   const [tab, setTab] = useState('solicitud');
   const [adjunto, setAdjunto] = useState(null);
@@ -42,6 +48,8 @@ export default function DetalleReintegroModal({ reintegro: inicial, user, onClos
     };
   }, [inicial.id]);
 
+  const registrarDescarga = async (tipo) => setR(await api.registrarDescargaReintegro(r.id, tipo.toUpperCase()));
+
   const hayTercero = Boolean(r.terceroNombre || r.terceroNumeroDocumento);
 
   // Movimiento de la traza con el que se cerró la solicitud (igual que en PQRSF)
@@ -60,28 +68,48 @@ export default function DetalleReintegroModal({ reintegro: inicial, user, onClos
         title={
           <div className="tail-detail-title">
             <span className="tail-radicado-pill static">{r.consecutivo}</span>
+            {r.consecutivoRespuesta && (
+              <span className="tail-radicado-pill static respuesta" title="Consecutivo de la respuesta">
+                Respuesta {r.consecutivoRespuesta}
+              </span>
+            )}
             <span className="tail-tipo-pill">Reintegro</span>
             <EstadoBadge estado={r.estado} />
           </div>
         }
-        subtitle={`Radicada el ${formatearFechaHora(r.fechaRadicacion)} · Sede: ${r.sede || 'Sin sede'} · Responsable: ${r.responsableAsignado || 'Sin asignar'}`}
+        subtitle={`Radicada el ${formatearFechaHora(r.fechaRadicacion)}${r.origen === 'MANUAL' ? ` por ${r.radicadoPorNombre} (manual)` : ''} · Sede: ${r.sede || 'Sin sede'} · Responsable: ${r.responsableAsignado || 'Sin asignar'}`}
         footer={
           <>
-            <button
-              type="button"
-              className="tail-btn-secondary"
-              onClick={() => imprimirReporteReintegro(r, user)}
-              disabled={!cargado}
-              title="Reporte completo para imprimir o guardar como PDF"
-            >
-              <Icon name="printer" size={16} /> Imprimir / PDF
-            </button>
-            <a
-              className="tail-btn-primary"
-              href={`mailto:${r.pagadorCorreo}?subject=${encodeURIComponent(`Solicitud de reintegro ${r.consecutivo}`)}`}
-            >
-              <Icon name="mail" size={16} /> Escribir al solicitante
-            </a>
+            {puedeEn(user, 'PDF_REINTEGROS', r.sede) && (
+              <BotonVistaPrevia
+                tipo="pdf"
+                alDescargar={registrarDescarga}
+                generar={() => pdfReintegro(r)}
+                disabled={!cargado}
+                title="Abrir el formato de la solicitud en el navegador"
+              >
+                <Icon name="external" size={16} /> PDF
+              </BotonVistaPrevia>
+            )}
+            {puedeEn(user, 'EXCEL_REINTEGROS', r.sede) && (
+              <BotonVistaPrevia
+                tipo="excel"
+                alDescargar={registrarDescarga}
+                generar={() => excelReintegro(r)}
+                disabled={!cargado}
+                title="Vista preliminar del mismo formato, en Excel"
+              >
+                <Icon name="eye" size={16} /> Excel
+              </BotonVistaPrevia>
+            )}
+            {puedeEn(user, 'ESCRIBIR_REINTEGROS', r.sede) && (
+              <a
+                className="tail-btn-primary"
+                href={`mailto:${r.pagadorCorreo}?subject=${encodeURIComponent(`Solicitud de reintegro ${r.consecutivo}`)}`}
+              >
+                <Icon name="mail" size={16} /> Escribir al solicitante
+              </a>
+            )}
           </>
         }
       >
@@ -97,13 +125,19 @@ export default function DetalleReintegroModal({ reintegro: inicial, user, onClos
                   el {formatearFechaHora(cierre.fechaRegistro)} por {cierre.usuarioResponsable}
                 </>
               ) : null}
-              . El estado ya no se puede modificar.
+              .{' '}
+              {r.consecutivoRespuesta && (
+                <>
+                  Salió con el consecutivo de respuesta <strong>{r.consecutivoRespuesta}</strong>.{' '}
+                </>
+              )}
+              El estado ya no se puede modificar.
             </span>
           </div>
         )}
 
         <div className="tail-tabs">
-          {TABS.map((t) => (
+          {TABS.filter((t) => !PERMISO_TAB[t.id] || puedeEn(user, PERMISO_TAB[t.id], r.sede)).map((t) => (
             <button key={t.id} type="button" className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
               {t.label}
               {t.id === 'adjuntos' && <span className="tail-tab-count">{cargado ? r.adjuntos.length : (r.totalAdjuntos ?? 0)}</span>}
@@ -223,6 +257,8 @@ export default function DetalleReintegroModal({ reintegro: inicial, user, onClos
               </div>
             ))}
 
+          {tab === 'solucion' && <SolucionTab modulo="reintegros" id={r.id} version={r.estado} onVerArchivo={setAdjunto} />}
+
           {tab === 'traza' &&
             (!r.trazas?.length ? (
               <div className="tail-chart-empty">Sin movimientos registrados.</div>
@@ -249,7 +285,13 @@ export default function DetalleReintegroModal({ reintegro: inicial, user, onClos
         </div>
       </Modal>
 
-      {adjunto && <FilePreviewModal adjunto={adjunto} onClose={() => setAdjunto(null)} />}
+      {adjunto && (
+        <FilePreviewModal
+          adjunto={adjunto}
+          descargable={puedeEn(user, 'DESCARGAR_ADJUNTOS_REINTEGROS', r.sede)}
+          onClose={() => setAdjunto(null)}
+        />
+      )}
     </>
   );
 }

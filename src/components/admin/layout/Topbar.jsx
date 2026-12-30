@@ -1,12 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Icon from '../common/Icon';
+import Campanilla from './Campanilla';
 import { iniciales } from '../../../utils/format';
 
 export default function Topbar({
   user,
   onToggleSidebar,
-  alertasSla,
-  onVerAlertas,
+  notificaciones,
+  onNotificacionesVistas,
+  onAbrirNotificacion,
   onNavigate,
   onLogout
 }) {
@@ -36,16 +38,7 @@ export default function Topbar({
       </div>
 
       <div className="tail-navbar-right">
-        <button
-          type="button"
-          className="tail-icon-btn"
-          onClick={onVerAlertas}
-          title={alertasSla > 0 ? `${alertasSla} solicitud(es) por vencer o vencidas` : 'Sin alertas de vencimiento'}
-          aria-label="Alertas de vencimiento"
-        >
-          {alertasSla > 0 && <span className="tail-notify-count">{alertasSla > 99 ? '99+' : alertasSla}</span>}
-          <Icon name="bell" size={20} />
-        </button>
+        <Campanilla notificaciones={notificaciones} onVistas={onNotificacionesVistas} onAbrir={onAbrirNotificacion} />
 
         <div className="tail-user-menu" ref={menuRef}>
           <button type="button" className="tail-navbar-user" onClick={() => setMenuAbierto((v) => !v)} aria-expanded={menuAbierto}>

@@ -13,6 +13,37 @@ export const soloLetras = (valor = '') =>
     .replace(/^\s+/, '')
     .replace(/\s{2,}/g, ' ');
 
+/** Primera letra de cada palabra en mayúscula y las demás en minúscula: «ASHLY nicole» → «Ashly Nicole». */
+const capitalizarNombre = (valor = '') =>
+  valor.toLocaleLowerCase('es').replace(/(^|[^\p{L}\p{M}])\p{L}/gu, (inicio) => inicio.toLocaleUpperCase('es'));
+
+/**
+ * Props de un input de nombre: aplica las mayúsculas mientras se escribe, sin mover el cursor.
+ * Durante la composición del teclado (tildes, teclados de celular) espera a salir del campo para no dañar el texto.
+ * `limpiar` es un filtro opcional (p. ej. soloLetras).
+ */
+export const propsNombre = (onValor, limpiar = (v) => v) => {
+  const formato = (v) => capitalizarNombre(limpiar(v));
+  return {
+    autoCapitalize: 'words',
+    onChange: (e) => {
+      const campo = e.target;
+      if (e.nativeEvent?.isComposing) return onValor(limpiar(campo.value));
+      const valor = formato(campo.value);
+      if (valor !== campo.value) {
+        const cursor = formato(campo.value.slice(0, campo.selectionStart)).length;
+        campo.value = valor;
+        campo.setSelectionRange(cursor, cursor);
+      }
+      onValor(valor);
+    },
+    onBlur: (e) => {
+      const valor = formato(e.target.value);
+      if (valor !== e.target.value) onValor(valor);
+    }
+  };
+};
+
 /** ¿El nombre o apellido es válido? (mismas reglas que el backend). */
 export const nombreValido = (valor = '') => /^[\p{L}][\p{L} '.-]{0,44}$/u.test(valor.trim());
 

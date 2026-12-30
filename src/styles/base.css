@@ -45,6 +45,71 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Las animaciones de entrada esperan a que la página se muestre (ver index.html) */
+html.cargando *,
+html.cargando *::before,
+html.cargando *::after {
+  animation-play-state: paused !important;
+}
+
+/* Respeta la opción «reducir movimiento» del equipo */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Pantalla de carga mientras se descarga el panel */
+.panel-cargando {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  background: #f7f8fa;
+  animation: fadeIn 0.3s ease-out;
+}
+.panel-cargando img {
+  height: 72px;
+  animation: panelLatido 1.6s ease-in-out infinite;
+}
+.panel-cargando span {
+  width: 180px;
+  height: 4px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #dbe7fc;
+}
+.panel-cargando span::before {
+  content: '';
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: inherit;
+  background: #1062ea;
+  animation: panelBarra 1.1s ease-in-out infinite;
+}
+@keyframes panelLatido {
+  50% {
+    transform: scale(1.05);
+  }
+}
+@keyframes panelBarra {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
 /* Animación compartida (lightbox, modales) */
 @keyframes fadeIn {
   from {

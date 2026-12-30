@@ -1,11 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '../common/Icon';
+import Paginacion from '../common/Paginacion';
+import usePaginado from '../../../hooks/usePaginado';
+import useSedes from '../../../hooks/useSedes';
 import Modal from '../common/Modal';
 import Field, { Alert } from '../common/Field';
 import ConfirmarModal from '../modals/ConfirmarModal';
 import VistaPreviaFormulario from '../modals/VistaPreviaFormulario';
 import ModalAnuncio from '../../form/modals/ModalAnuncio';
 import { api } from '../../../services/api';
+import { enTodas, puede, puedeEnTodasEstas, sedesDelUsuario } from '../../../utils/permisos';
 import { formatearBytes, formatearFechaHora } from '../../../utils/format';
 import {
   ANCHO_MAX,
@@ -54,8 +58,10 @@ const proporcionDe = (src) =>
 // TARJETA DE UN MODAL
 // ============================================================================
 
-function TarjetaModal({ modal: m, onVista, onEditar, onEstado, onEliminar, ocupado }) {
+function TarjetaModal({ modal: m, onVista, onEditar, onEstado, onEliminar, ocupado, user }) {
   const { src, error } = useImagenModal(m.id);
+  // Un modal general vale en todas las sedes: cambiarlo pide el permiso en todas
+  const puedeCon = (accion) => puedeEnTodasEstas(user, `${accion}_MODALES`, [m.sede].filter(Boolean));
   return (
     <article className={`modales-card ${m.activo ? 'activo' : ''}`}>
       <button type="button" className="modales-thumb" onClick={() => src && onVista(m, src)} disabled={!src} title="Vista previa">
@@ -75,6 +81,8 @@ function TarjetaModal({ modal: m, onVista, onEditar, onEstado, onEliminar, ocupa
         </div>
         <div className="tail-cell-sub">{formularioModal(m.formulario).label}</div>
         <dl className="modales-meta">
+          <dt>Sede</dt>
+          <dd>{m.sede || 'Todas las sedes'}</dd>
           <dt>Tamaño</dt>
           <dd>{etiquetaTamano(m.anchoPorcentaje)}</dd>
           <dt>Archivo</dt>
@@ -98,31 +106,58 @@ function TarjetaModal({ modal: m, onVista, onEditar, onEstado, onEliminar, ocupa
         <button type="button" className="tail-icon-action-btn" onClick={() => src && onVista(m, src)} disabled={!src} title="Vista previa">
           <Icon name="eye" size={16} />
         </button>
-        <button type="button" className="tail-icon-action-btn" onClick={() => onEditar(m)} title="Editar nombre, formulario o tamaño">
-          <Icon name="edit" size={16} />
-        </button>
-        {m.activo ? (
-          <button type="button" className="tail-btn-secondary sm" onClick={() => onEstado(m, false)} disabled={ocupado}>
-            Inhabilitar
+        {puedeCon('EDITAR') && (
+          <button
+            type="button"
+            className="tail-icon-action-btn"
+            onClick={() => onEditar(m)}
+            title="Editar nombre, formulario, sede o tamaño"
+          >
+            <Icon name="edit" size={16} />
           </button>
+        )}
+        {m.activo ? (
+          puedeCon('DESACTIVAR') && (
+            <button type="button" className="tail-btn-secondary sm" onClick={() => onEstado(m, false)} disabled={ocupado}>
+              Inhabilitar
+            </button>
+          )
         ) : (
           <>
-            <button type="button" className="tail-btn-primary sm" onClick={() => onEstado(m, true)} disabled={ocupado}>
-              Habilitar
-            </button>
-            <button
-              type="button"
-              className="tail-icon-action-btn modales-btn-eliminar"
-              onClick={() => onEliminar(m)}
-              disabled={ocupado}
-              title="Eliminar definitivamente"
-            >
-              <Icon name="trash" size={16} />
-            </button>
+            {puedeCon('ACTIVAR') && (
+              <button type="button" className="tail-btn-primary sm" onClick={() => onEstado(m, true)} disabled={ocupado}>
+                Habilitar
+              </button>
+            )}
+            {puedeCon('ELIMINAR') && (
+              <button
+                type="button"
+                className="tail-icon-action-btn modales-btn-eliminar"
+                onClick={() => onEliminar(m)}
+                disabled={ocupado}
+                title="Eliminar definitivamente"
+              >
+                <Icon name="trash" size={16} />
+              </button>
+            )}
           </>
         )}
       </div>
     </article>
+  );
+}
+
+function TarjetasPaginadas({ lista, ...acciones }) {
+  const paginado = usePaginado(lista);
+  return (
+    <>
+      <div className="modales-grid">
+        {paginado.visibles.map((m) => (
+          <TarjetaModal key={m.id} modal={m} {...acciones} />
+        ))}
+      </div>
+      <Paginacion {...paginado.props} />
+    </>
   );
 }
 
@@ -157,10 +192,18 @@ function SelectorTamano({ valor, onChange }) {
   );
 }
 
-function FormularioModalDialog({ modal, formularioInicial, onClose, onGuardado }) {
+function FormularioModalDialog({ user, modal, formularioInicial, onClose, onGuardado }) {
   const editando = Boolean(modal?.id);
   const [titulo, setTitulo] = useState(modal?.titulo || '');
   const [formulario, setFormulario] = useState(modal?.formulario || formularioInicial || 'PQRSF');
+  // Sedes donde puede ponerlo; «todas» solo si su permiso es en todas
+  const permiso = editando ? 'EDITAR_MODALES' : 'CREAR_MODALES';
+  const general = enTodas(user, permiso);
+  const { sedes: catalogoSedes } = useSedes();
+  const sedes = sedesDelUsuario(user, catalogoSedes, permiso);
+  const [sedeElegida, setSede] = useState(modal?.sede || '');
+  const sede = sedeElegida || (!general && sedes.length === 1 ? sedes[0] : '');
+  const puedeHabilitar = puedeEnTodasEstas(user, 'ACTIVAR_MODALES', [sede].filter(Boolean));
   const [ancho, setAncho] = useState(modal?.anchoPorcentaje || 60);
   const [activo, setActivo] = useState(true);
   const [archivo, setArchivo] = useState(null);
@@ -181,18 +224,27 @@ function FormularioModalDialog({ modal, formularioInicial, onClose, onGuardado }
       return setError(`La imagen pesa ${formatearBytes(f.size)}; el máximo es 5 MB. Redúzcala un poco e intente de nuevo.`);
     setArchivo(f);
     setPreview(URL.createObjectURL(f));
-    if (!titulo.trim()) setTitulo(f.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').slice(0, 150));
+    if (!titulo.trim())
+      setTitulo(
+        f.name
+          .replace(/\.[^.]+$/, '')
+          .replace(/[-_]+/g, ' ')
+          .slice(0, 150)
+      );
   };
 
   const enviar = async (e) => {
     e.preventDefault();
     if (!editando && !archivo) return setError('Seleccione la imagen del modal.');
     if (titulo.trim().length < 2) return setError('Escriba un nombre para identificar el modal.');
+    if (!general && !sede) return setError('Seleccione la sede del modal.');
     setGuardando(true);
     setError('');
     try {
-      const datos = { titulo: titulo.trim(), formulario, anchoPorcentaje: ancho };
-      const r = editando ? await api.editarModal(modal.id, datos) : await api.crearModal({ ...datos, archivo, activo });
+      const datos = { titulo: titulo.trim(), formulario, sede, anchoPorcentaje: ancho };
+      const r = editando
+        ? await api.editarModal(modal.id, datos)
+        : await api.crearModal({ ...datos, archivo, activo: activo && puedeHabilitar });
       onGuardado(r, editando);
     } catch (err) {
       setError(err.message);
@@ -200,7 +252,7 @@ function FormularioModalDialog({ modal, formularioInicial, onClose, onGuardado }
     }
   };
 
-  const otroHabilitado = !editando && activo;
+  const otroHabilitado = !editando && activo && puedeHabilitar;
 
   return (
     <Modal
@@ -214,11 +266,11 @@ function FormularioModalDialog({ modal, formularioInicial, onClose, onGuardado }
         {/* Dos columnas: datos a la izquierda y la vista previa siempre visible a la derecha */}
         <div className="tail-modal-body modales-editor">
           <div className="modales-editor-datos">
-          {error && (
-            <Alert tipo="error" onClose={() => setError('')}>
-              {error}
-            </Alert>
-          )}
+            {error && (
+              <Alert tipo="error" onClose={() => setError('')}>
+                {error}
+              </Alert>
+            )}
 
             <div>
               {editando ? (
@@ -281,11 +333,33 @@ function FormularioModalDialog({ modal, formularioInicial, onClose, onGuardado }
               </select>
             </Field>
 
-            <Field label="Tamaño en la pantalla" hint="Porcentaje del ancho de la pantalla en computador. En celulares ocupa casi todo el ancho.">
+            <Field
+              label="Sede"
+              required
+              hint={
+                sede ? 'Se muestra cuando el ciudadano elige esta sede en el formulario.' : 'Se muestra a todos al abrir el formulario.'
+              }
+            >
+              <select className="tail-select-control" value={sede} onChange={(e) => setSede(e.target.value)}>
+                <option value="" disabled={!general}>
+                  {general ? 'Todas las sedes' : 'Seleccione la sede'}
+                </option>
+                {[...new Set([...sedes, ...(modal?.sede ? [modal.sede] : [])])].map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </Field>
+
+            <Field
+              label="Tamaño en la pantalla"
+              hint="Porcentaje del ancho de la pantalla en computador. En celulares ocupa casi todo el ancho."
+            >
               <SelectorTamano valor={ancho} onChange={setAncho} />
             </Field>
 
-            {!editando && (
+            {!editando && puedeHabilitar && (
               <label className="tail-checkbox">
                 <input type="checkbox" checked={activo} onChange={(e) => setActivo(e.target.checked)} />
                 <span>Habilitarlo de inmediato</span>
@@ -293,7 +367,8 @@ function FormularioModalDialog({ modal, formularioInicial, onClose, onGuardado }
             )}
             {otroHabilitado && (
               <p className="tail-field-hint">
-                Si el formulario ya tiene un modal habilitado, ese se inhabilita (queda guardado y puede volver a habilitarlo).
+                Si ya hay otro habilitado en este formulario para {sede || 'todas las sedes'}, ese se inhabilita (queda guardado y puede
+                volver a habilitarlo).
               </p>
             )}
           </div>
@@ -324,11 +399,15 @@ function FormularioModalDialog({ modal, formularioInicial, onClose, onGuardado }
  * Módulo de Modales: imágenes que se muestran al abrir los formularios públicos.
  * Habilitar / inhabilitar (borrado lógico) y eliminar definitivamente (solo inhabilitados).
  */
-export default function ModalesView({ onNotificar }) {
+/** Valor del filtro para los modales que no son de una sede. */
+const GENERAL = '__general__';
+
+export default function ModalesView({ user, onNotificar }) {
   const [modales, setModales] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
   const [filtro, setFiltro] = useState('TODOS');
+  const [filtroSede, setFiltroSede] = useState('');
   const [editando, setEditando] = useState(null); // {} = subir nuevo
   const [vista, setVista] = useState(null);
   const [eliminando, setEliminando] = useState(null);
@@ -390,11 +469,12 @@ export default function ModalesView({ onNotificar }) {
     () =>
       FORMULARIOS_MODAL.filter((f) => filtro === 'TODOS' || f.codigo === filtro).map((f) => ({
         ...f,
-        lista: modales.filter((m) => m.formulario === f.codigo)
+        lista: modales.filter((m) => m.formulario === f.codigo && (!filtroSede || (m.sede || GENERAL) === filtroSede))
       })),
-    [modales, filtro]
+    [modales, filtro, filtroSede]
   );
 
+  const sedesConModal = [...new Set(modales.map((m) => m.sede).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
   const habilitados = modales.filter((m) => m.activo).length;
   const pesoTotal = modales.reduce((a, m) => a + (m.tamanoBytes || 0), 0);
 
@@ -412,12 +492,28 @@ export default function ModalesView({ onNotificar }) {
             </div>
           </div>
           <div className="tail-header-actions-group">
+            <select
+              className="tail-select-control"
+              value={filtroSede}
+              onChange={(e) => setFiltroSede(e.target.value)}
+              aria-label="Filtrar por sede"
+            >
+              <option value="">Todos los modales</option>
+              <option value={GENERAL}>Los de todas las sedes</option>
+              {sedesConModal.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
             <button type="button" className="tail-icon-action-btn" onClick={cargar} title="Recargar">
               <Icon name="refresh" size={16} />
             </button>
-            <button type="button" className="tail-btn-primary" onClick={() => setEditando({})}>
-              <Icon name="plus" size={16} /> Subir modal
-            </button>
+            {puede(user, 'CREAR_MODALES') && (
+              <button type="button" className="tail-btn-primary" onClick={() => setEditando({})}>
+                <Icon name="plus" size={16} /> Subir modal
+              </button>
+            )}
           </div>
         </div>
         <div className="tail-config-tabs modales-tabs" role="tablist">
@@ -441,21 +537,29 @@ export default function ModalesView({ onNotificar }) {
 
       {cargando && modales.length === 0 ? (
         <div className="tail-chart-card">
-          <div className="tail-chart-empty">Cargando modales…</div>
+          <div className="tail-chart-empty tail-cargando">Cargando modales…</div>
         </div>
       ) : (
         grupos.map((g) => {
-          const actual = g.lista.find((m) => m.activo);
+          const actuales = g.lista.filter((m) => m.activo);
           return (
             <section key={g.codigo} className="tail-chart-card modales-grupo">
               <header className="modales-grupo-head">
                 <div>
                   <h3>{g.label}</h3>
                   <p>
-                    {actual ? (
+                    {actuales.length ? (
                       <>
-                        Se muestra: <strong>{actual.titulo}</strong>
+                        Se muestra:{' '}
+                        {actuales.map((m, i) => (
+                          <React.Fragment key={m.id}>
+                            {i > 0 && ' · '}
+                            <strong>{m.titulo}</strong> ({m.sede || 'todas las sedes'})
+                          </React.Fragment>
+                        ))}
                       </>
+                    ) : filtroSede ? (
+                      'Sin modal habilitado con ese filtro.'
                     ) : (
                       'Sin modal habilitado: el formulario abre directo en la autorización de datos.'
                     )}
@@ -465,28 +569,26 @@ export default function ModalesView({ onNotificar }) {
                   <a href={g.ruta} target="_blank" rel="noopener noreferrer" className="tail-icon-action-btn" title="Abrir el formulario">
                     <Icon name="external" size={16} />
                   </a>
-                  <button type="button" className="tail-btn-secondary sm" onClick={() => setEditando({ formulario: g.codigo })}>
-                    <Icon name="plus" size={14} /> Subir aquí
-                  </button>
+                  {puede(user, 'CREAR_MODALES') && (
+                    <button type="button" className="tail-btn-secondary sm" onClick={() => setEditando({ formulario: g.codigo })}>
+                      <Icon name="plus" size={14} /> Subir aquí
+                    </button>
+                  )}
                 </div>
               </header>
 
               {g.lista.length === 0 ? (
                 <div className="tail-chart-empty">No hay modales para este formulario.</div>
               ) : (
-                <div className="modales-grid">
-                  {g.lista.map((m) => (
-                    <TarjetaModal
-                      key={m.id}
-                      modal={m}
-                      ocupado={ocupado}
-                      onVista={verVista}
-                      onEditar={setEditando}
-                      onEstado={cambiarEstado}
-                      onEliminar={setEliminando}
-                    />
-                  ))}
-                </div>
+                <TarjetasPaginadas
+                  lista={g.lista}
+                  user={user}
+                  ocupado={ocupado}
+                  onVista={verVista}
+                  onEditar={setEditando}
+                  onEstado={cambiarEstado}
+                  onEliminar={setEliminando}
+                />
               )}
             </section>
           );
@@ -495,12 +597,16 @@ export default function ModalesView({ onNotificar }) {
 
       {editando && (
         <FormularioModalDialog
+          user={user}
           modal={editando.id ? editando : null}
           formularioInicial={editando.formulario}
           onClose={() => setEditando(null)}
           onGuardado={(m, edicion) => {
             setEditando(null);
-            onNotificar?.('exito', edicion ? `«${m.titulo}» se actualizó.` : `«${m.titulo}» se subió${m.activo ? ' y quedó habilitado' : ''}.`);
+            onNotificar?.(
+              'exito',
+              edicion ? `«${m.titulo}» se actualizó.` : `«${m.titulo}» se subió${m.activo ? ' y quedó habilitado' : ''}.`
+            );
             cargar();
           }}
         />
@@ -509,7 +615,13 @@ export default function ModalesView({ onNotificar }) {
       {vista && <ModalAnuncio modal={vista} onCerrar={() => setVista(null)} />}
 
       {eliminando && (
-        <ConfirmarModal titulo="Eliminar modal definitivamente" confirmar="Eliminar" peligro onConfirmar={eliminar} onCancelar={() => setEliminando(null)}>
+        <ConfirmarModal
+          titulo="Eliminar modal definitivamente"
+          confirmar="Eliminar"
+          peligro
+          onConfirmar={eliminar}
+          onCancelar={() => setEliminando(null)}
+        >
           Se borrará <strong>«{eliminando.titulo}»</strong> y su imagen de la base de datos. Esta acción no se puede deshacer.
           <br />
           Si solo quiere dejar de mostrarlo, ya está inhabilitado: no necesita eliminarlo.

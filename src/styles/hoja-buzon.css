@@ -1,0 +1,501 @@
+/* Formato PSIAU-FO-05 en pantalla, igual al papel. Las casillas se ven en reposo y crecen al darles clic. */
+.papel {
+  --tinta: #1e40af;
+  container-type: inline-size;
+  padding: 26px 28px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: 0 10px 30px -14px rgba(17, 24, 39, 0.3);
+  color: #111827;
+  font-size: 13px;
+}
+.papel h2,
+.papel h3 {
+  margin: 0;
+  padding: 4px 6px;
+  border: solid #1f2937;
+  border-width: 1.5px 0 1px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.papel h2 {
+  margin-top: 12px;
+  text-align: center;
+}
+.papel h2 + h3 {
+  border-top: 0;
+}
+.papel * + h3 {
+  margin-top: 0;
+}
+.papel-cabecera {
+  display: grid;
+  grid-template-columns: 1fr 3fr 1fr;
+  border: 1.5px solid #1f2937;
+  text-align: center;
+  font-size: 12px;
+}
+.papel-cabecera img {
+  width: 100%;
+  max-width: 150px;
+  max-height: 64px;
+  margin: auto;
+  padding: 6px;
+  object-fit: contain;
+}
+.papel-cabecera > div {
+  display: grid;
+  border-left: 1.5px solid #1f2937;
+}
+.papel-cabecera strong {
+  display: grid;
+  place-items: center;
+  padding: 5px 8px;
+}
+.papel-cabecera strong + strong {
+  border-top: 1px solid #1f2937;
+}
+.papel-saludo {
+  margin: 10px 0;
+  font-size: 12.5px;
+  font-style: italic;
+  line-height: 1.5;
+}
+
+/* ---------- Casillas ---------- */
+.radicar-manual .papel label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 400;
+  color: #111827;
+  cursor: pointer;
+}
+.radicar-manual .papel b {
+  font-weight: 700;
+}
+.radicar-manual .papel input:not([type='radio']),
+.radicar-manual .papel .papel-caja select {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  min-height: 0;
+  padding: 2px 8px;
+  border: 1.3px solid #475569;
+  border-radius: 5px;
+  background: #ffffff;
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--tinta);
+  cursor: pointer;
+  transition:
+    height 0.16s,
+    background 0.16s,
+    box-shadow 0.16s;
+}
+.radicar-manual .papel input::placeholder,
+.radicar-manual .papel textarea::placeholder {
+  font-weight: 400;
+  color: #94a3b8;
+}
+.radicar-manual .papel input:not([type='radio']):hover:enabled {
+  background: #eff6ff;
+}
+.radicar-manual .papel input:not([type='radio']):disabled {
+  background: #f1f5f9;
+  cursor: not-allowed;
+}
+.radicar-manual .papel input:not([type='radio']):focus {
+  height: 40px;
+  border-color: #1062ea;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(16, 98, 234, 0.18);
+  font-size: 16px;
+  cursor: text;
+}
+.papel-campo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.papel-campo > label {
+  flex: none;
+}
+.papel-campo:focus-within > label {
+  color: #1062ea;
+}
+.papel-caja {
+  position: relative;
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+.radicar-manual .papel .papel-caja select {
+  flex: none;
+  width: 52px;
+  padding: 0 2px;
+  background-image: none;
+  appearance: none;
+  text-align: center;
+}
+.papel-ayuda {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 5px);
+  left: 0;
+  visibility: hidden;
+  width: max-content;
+  max-width: 260px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #1e3a6e;
+  font-size: 12px;
+  color: #ffffff;
+  opacity: 0;
+  transition: opacity 0.16s;
+  pointer-events: none;
+}
+.papel-ayuda.mal {
+  background: #b91c1c;
+}
+.papel-caja:focus-within .papel-ayuda {
+  visibility: visible;
+  opacity: 1;
+}
+.radicar-manual .papel .mal input:not([type='radio']):not(:focus) {
+  border-color: #dc2626;
+  background: #fef2f2;
+}
+
+/* ---------- Opciones con X ---------- */
+.radicar-manual .papel .papel-marca {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 2px 4px;
+  border-radius: 5px;
+}
+.papel-marca:hover {
+  background: #eff6ff;
+}
+.papel-marca input {
+  position: absolute;
+  opacity: 0;
+}
+.papel-marca i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 19px;
+  border: 1.3px solid #475569;
+  border-radius: 5px;
+  background: #ffffff;
+  font:
+    700 19px/1 'Segoe Print',
+    'Bradley Hand',
+    cursive;
+  color: var(--tinta);
+}
+.radicar-manual .papel .marcada {
+  background: #eaf2fe;
+  color: var(--tinta);
+}
+.papel-marca:focus-within {
+  outline: 2px solid #1062ea;
+}
+.papel .mal .papel-marca i {
+  border-color: #dc2626;
+  background: #fef2f2;
+}
+/* La opción sin marcar no pone en rojo las casillas de escribir que están en su mismo grupo */
+.radicar-manual .papel :is(.papel-respuesta, .papel-documentos).mal .papel-campo:not(.mal) input:not(:focus) {
+  border-color: #475569;
+  background: #ffffff;
+}
+.papel-nota {
+  margin: 0;
+  font-size: 11.5px;
+}
+.papel-nota.centro {
+  text-align: center;
+}
+.papel-nota.linea {
+  margin-top: 8px;
+  padding-top: 2px;
+  border-top: 1.5px solid #1f2937;
+}
+
+/* ---------- Filas, en el orden del papel ---------- */
+.papel-fecha {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 6px;
+  border-top: 1.5px solid #1f2937;
+}
+.papel-fecha > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+.papel-fecha label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.radicar-manual .papel .papel-fecha input {
+  width: 52px;
+  text-align: center;
+}
+.radicar-manual .papel .papel-fecha label:last-child input {
+  width: 76px;
+}
+.papel-fecha small {
+  color: #b91c1c;
+}
+.papel-nombres {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 14px;
+  align-items: start;
+  padding: 6px 0;
+}
+.papel-nombres .papel-campo {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  text-align: center;
+}
+.radicar-manual .papel .papel-nombres label {
+  font-weight: 700;
+}
+.papel-documentos,
+.papel-poblacion {
+  display: grid;
+  grid-template-columns: repeat(5, auto);
+  gap: 4px 12px;
+  align-items: center;
+}
+.papel-documentos {
+  grid-template-columns: repeat(6, auto);
+}
+/* Tercera fila: Salvoconducto, permisos y, a la derecha, el N° T.D */
+.papel-documentos .papel-marca:nth-of-type(11) {
+  grid-column-start: 1;
+}
+.papel-numero {
+  grid-column: 4 / -1;
+}
+.papel-poblacion > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.papel-fila {
+  display: grid;
+  gap: 8px 20px;
+  align-items: center;
+  padding: 6px 0;
+}
+.papel-fila.direccion {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+}
+.papel-fila.correo {
+  width: 55%;
+  margin-left: auto;
+}
+.papel-fila.regimen {
+  grid-template-columns: auto minmax(180px, 1fr);
+}
+.papel-opciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.papel-tipos {
+  justify-content: space-between;
+  padding: 6px 0;
+}
+.radicar-manual .papel .papel-tipos .papel-marca {
+  font-weight: 700;
+}
+.papel-medio {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px 18px;
+  align-items: center;
+  padding: 5px 4px;
+  border-radius: 6px;
+}
+.papel-medio.elegido {
+  background: #f3f7fe;
+}
+.papel-medio.uno {
+  grid-template-columns: 190px minmax(0, 1fr);
+}
+.papel-medio.domicilio > :last-child {
+  grid-column: 2;
+}
+
+/* ---------- Renglones ---------- */
+.papel-renglones label {
+  display: block;
+}
+.radicar-manual .papel .papel-renglones textarea {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 0;
+  background: repeating-linear-gradient(#ffffff 0 29px, #64748b 29px 30px) local;
+  box-shadow: none;
+  font-size: 15px;
+  line-height: 30px;
+  color: var(--tinta);
+  resize: vertical;
+  cursor: pointer;
+  field-sizing: content;
+}
+.radicar-manual .papel #descripcionPeticion {
+  min-height: 240px;
+}
+.radicar-manual .papel #observaciones {
+  min-height: 60px;
+}
+.radicar-manual .papel .papel-renglones textarea:hover {
+  background-image: repeating-linear-gradient(#eff6ff 0 29px, #64748b 29px 30px);
+}
+.radicar-manual .papel .papel-renglones textarea:focus {
+  outline: 3px solid rgba(16, 98, 234, 0.28);
+  background-image: repeating-linear-gradient(#f8fbff 0 29px, #93b4ea 29px 30px);
+  cursor: text;
+}
+.radicar-manual .papel .papel-renglones.mal textarea:not(:focus) {
+  background-image: repeating-linear-gradient(#fef2f2 0 29px, #dc2626 29px 30px);
+}
+.papel-renglones.observaciones {
+  margin-top: 8px;
+  padding-top: 4px;
+  border-top: 1.5px solid #1f2937;
+}
+.papel-firma {
+  display: grid;
+  gap: 6px;
+  max-width: 520px;
+  margin-top: 8px;
+}
+.radicar-manual .papel .campo-firma-cabecera label {
+  font-weight: 700;
+}
+
+/* ---------- Pie: lo que falta y el botón ---------- */
+.papel-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-top: 18px;
+}
+.papel-pie .datos-link {
+  margin-left: 6px;
+}
+
+/* Al lado del escaneado: mismas filas del papel, con la letra más pequeña */
+@container (max-width: 1100px) {
+  .radicar-manual .papel .papel-marca {
+    gap: 4px;
+    padding: 2px;
+    font-size: 12px;
+    line-height: 1.2;
+  }
+  .papel-documentos,
+  .papel-poblacion {
+    gap: 4px 8px;
+  }
+  .papel-documentos > b,
+  .papel-poblacion > b {
+    font-size: 12px;
+  }
+  .papel-marca i {
+    width: 24px;
+  }
+}
+/* Celular o ventana angosta */
+@container (max-width: 700px) {
+  .papel-numero {
+    grid-column: 1 / -1;
+  }
+  .papel-documentos {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .papel-documentos .papel-marca:nth-of-type(11) {
+    grid-column-start: auto;
+  }
+  .papel-poblacion {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .papel-poblacion > div {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+  .papel-fila.regimen {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (max-width: 560px) {
+  .papel-cabecera,
+  .papel-fila.direccion,
+  .papel-medio,
+  .papel-medio.uno {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .papel-cabecera > div {
+    border-top: 1px solid #1f2937;
+    border-left: 0;
+  }
+  .papel-nombres,
+  .papel-documentos,
+  .papel-poblacion {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .papel-documentos > b,
+  .papel-poblacion > b {
+    grid-column: 1 / -1;
+  }
+  .papel-fila.correo {
+    width: 100%;
+  }
+  .papel-medio.domicilio > :last-child {
+    grid-column: auto;
+  }
+  .papel-poblacion > div {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 640px) {
+  .papel {
+    padding: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .papel * {
+    transition: none !important;
+  }
+}
+
+/* Los formularios para elegir, en una sola fila */
+@media (min-width: 1100px) {
+  .radicar-manual .radicar-tipos {
+    grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  }
+}

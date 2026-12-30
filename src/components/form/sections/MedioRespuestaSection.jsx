@@ -1,5 +1,6 @@
 import React from 'react';
 import { EmailField, TextField } from '../fields/FormFields';
+import CampoFirma from '../fields/CampoFirma';
 import CampoTelefono from '../fields/CampoTelefono';
 import { CANALES_RESPUESTA } from '../../../constants/formulario';
 
@@ -14,9 +15,9 @@ function ChannelBlock({ letra, titulo, children }) {
   );
 }
 
-/** Sección 3: medio de respuesta (A domicilio, B teléfono, C correo) y botón de envío. */
-export default function MedioRespuestaSection({ form, enviando }) {
-  const { datos, onChange, setCampo, erroresEmail } = form;
+/** Sección 3: medio de respuesta (A domicilio, B teléfono, C correo) y botón de envío. `conFirma`: firma y C.C. (no van en la radicación manual). */
+export default function MedioRespuestaSection({ form, enviando, conFirma = true }) {
+  const { datos, onChange, onTelefono, setCampo, erroresEmail } = form;
   const medio = datos.medioRespuesta;
 
   return (
@@ -63,24 +64,24 @@ export default function MedioRespuestaSection({ form, enviando }) {
       )}
 
       {medio === 'B' && (
-        <ChannelBlock letra="B" titulo="Personalmente / Vía Telefónica">
+        <ChannelBlock letra="B" titulo="Personalmente">
           <div className="form-row grid-2">
             <CampoTelefono
+              id="respTelefono"
+              label="Teléfono (fijo, opcional)"
+              tipo="fijo"
+              value={datos.respTelefono}
+              onValor={(v) => setCampo('respTelefono', v)}
+            />
+            <CampoTelefono
               id="respCelular"
-              label="Número de celular"
+              label="N° celular"
               required
               tipo="celular"
               paisCodigo={datos.respPaisCel}
               onPaisChange={(codigo) => setCampo('respPaisCel', codigo)}
               value={datos.respCelular}
               onValor={(v) => setCampo('respCelular', v)}
-            />
-            <CampoTelefono
-              id="respTelefono"
-              label="Teléfono fijo (Opcional)"
-              tipo="fijo"
-              value={datos.respTelefono}
-              onValor={(v) => setCampo('respTelefono', v)}
             />
           </div>
         </ChannelBlock>
@@ -92,12 +93,42 @@ export default function MedioRespuestaSection({ form, enviando }) {
             <EmailField
               name="respCorreo"
               label="Dirección de correo electrónico de respuesta"
-              value={datos.respCorreo || datos.famEmail}
+              value={datos.respCorreo || datos.pacEmail}
               onChange={onChange}
               invalido={erroresEmail.respCorreo}
             />
           </div>
         </ChannelBlock>
+      )}
+
+      <div className="form-row single-field-row observaciones-row">
+        <div className="form-group full-width">
+          <label htmlFor="observaciones">Observaciones (opcional)</label>
+          <textarea
+            id="observaciones"
+            name="observaciones"
+            className="observaciones-textarea"
+            rows="3"
+            maxLength={2000}
+            value={datos.observaciones}
+            onChange={onChange}
+          />
+        </div>
+      </div>
+
+      {conFirma && (
+        <div className="form-row firma-row">
+          <CampoFirma id="firma" label="FIRMA (opcional)" valor={datos.firma} onValor={(v) => setCampo('firma', v)} />
+          <TextField
+            name="firmaDocumento"
+            label="C.C."
+            datos={datos}
+            onChange={onTelefono('firmaDocumento')}
+            inputMode="numeric"
+            maxLength={15}
+            placeholder="Solo números, sin puntos"
+          />
+        </div>
       )}
 
       <div className="submit-action-row">

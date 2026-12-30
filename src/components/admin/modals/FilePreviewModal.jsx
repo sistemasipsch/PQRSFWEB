@@ -6,9 +6,10 @@ import { formatearBytes } from '../../../utils/format';
 
 /**
  * Visor de adjuntos: imágenes y PDF se muestran en línea; Word se descarga.
+ * `descargable`: si el rol puede descargarlo (si no, solo se ve).
  * Los archivos se piden con la sesión del funcionario (no son públicos) y se muestran desde memoria.
  */
-export default function FilePreviewModal({ adjunto, onClose }) {
+export default function FilePreviewModal({ adjunto, descargable = true, onClose }) {
   const nombre = adjunto.nombreOriginal || '';
   const mime = adjunto.tipoMime || '';
   const esImagen = mime.startsWith('image/') || /\.(png|jpe?g)$/i.test(nombre);
@@ -42,15 +43,17 @@ export default function FilePreviewModal({ adjunto, onClose }) {
       onClose={onClose}
       width={960}
       footer={
-        <a
-          className="tail-btn-primary"
-          href={url || undefined}
-          download={nombre}
-          aria-disabled={!url}
-          style={url ? undefined : { opacity: 0.5, pointerEvents: 'none' }}
-        >
-          <Icon name="download" size={16} /> Descargar
-        </a>
+        descargable && (
+          <a
+            className="tail-btn-primary"
+            href={url || undefined}
+            download={nombre}
+            aria-disabled={!url}
+            style={url ? undefined : { opacity: 0.5, pointerEvents: 'none' }}
+          >
+            <Icon name="download" size={16} /> Descargar
+          </a>
+        )
       }
     >
       <div className="tail-file-preview">
@@ -59,13 +62,16 @@ export default function FilePreviewModal({ adjunto, onClose }) {
             <span className="tail-text-danger">{error}</span>
           </div>
         ) : !url ? (
-          <div className="tail-chart-empty">Cargando archivo…</div>
+          <div className="tail-chart-empty tail-cargando">Cargando archivo…</div>
         ) : esImagen ? (
           <img src={url} alt={nombre} />
         ) : esPdf ? (
-          <iframe src={url} title={nombre} />
+          <iframe src={descargable ? url : `${url}#toolbar=0`} title={nombre} />
         ) : (
-          <div className="tail-chart-empty">La vista previa no está disponible para este formato. Use «Descargar» para abrirlo.</div>
+          <div className="tail-chart-empty">
+            La vista previa no está disponible para este formato.
+            {descargable ? ' Use «Descargar» para abrirlo.' : ' Su rol no puede descargarlo.'}
+          </div>
         )}
       </div>
     </Modal>

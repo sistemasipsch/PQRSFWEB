@@ -41,7 +41,8 @@ export const etiquetaDocumento = (tipo) =>
     RUT: 'RUT',
     SOPORTE_PAGO: 'Soporte de pago',
     PODER: 'Poder',
-    CERTIFICACION_BANCARIA: 'Certificación bancaria'
+    CERTIFICACION_BANCARIA: 'Certificación bancaria',
+    RESPUESTA: 'Enviado en la respuesta'
   })[tipo] ||
   tipo ||
   'Documento';
@@ -85,6 +86,11 @@ export const SECCIONES_DATOS_REINTEGRO = [
 export const TEXTO_ACEPTACION_DATOS_REINTEGRO =
   'He leído y acepto el tratamiento de mis datos personales y documentos para la gestión de la solicitud de reintegro, ' +
   'conforme a la Ley 1581 de 2012.';
+
+/** Radicación manual: el funcionario deja constancia de la autorización del usuario. */
+export const TEXTO_CONFIRMACION_DATOS_REINTEGRO =
+  'Confirmo que informé esta política al usuario y que autorizó el tratamiento de sus datos personales y documentos para la ' +
+  'gestión de la solicitud de reintegro, conforme a la Ley 1581 de 2012.';
 
 export const DECLARACION_TERMINOS =
   'El diligenciamiento y radicación del presente documento no implica para la IPS CLINICAL HOUSE S.A.S. la confirmación de que el pago ha sido realizado. ' +

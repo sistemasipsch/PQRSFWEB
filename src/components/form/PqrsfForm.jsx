@@ -33,7 +33,7 @@ export default function PqrsfForm() {
   const [aceptoDatos, setAceptoDatos] = useState(false);
   const [modalDatos, setModalDatos] = useState('aceptar'); // 'aceptar' | 'ver' | null
   // Modal informativo configurado en /gestion → Modales: se muestra antes de la autorización de datos
-  const anuncio = useModalFormulario('PQRSF');
+  const anuncio = useModalFormulario('PQRSF', form.datos.sede);
 
   const mostrarError = (mensaje) => {
     setError(mensaje);

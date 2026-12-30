@@ -1,44 +1,56 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import Icon from '../common/Icon';
+import { GRUPOS_MENU } from '../../../constants/menu';
+import { tonoPendientes } from '../../../constants/pqrsf';
 import { iniciales } from '../../../utils/format';
 import { rolLabel } from '../../../utils/permisos';
 import useBloquearScroll from '../../../hooks/useBloquearScroll';
+import useLocalStorage from '../../../hooks/useLocalStorage';
 
 const LOGO = '/assets/logo-clinical-house.png';
 
-/** Navegación lateral. `collapsed` la reduce a íconos; en móvil se muestra como panel deslizable. */
+/** Navegación lateral por grupos que se abren y cierran con su flecha. `collapsed` la reduce a íconos; en móvil se muestra como panel deslizable. */
 export default function Sidebar({ user, activeTab, onNavigate, collapsed, mobileOpen, onCloseMobile, contadores, permitidas = {} }) {
   useBloquearScroll(Boolean(mobileOpen));
   const esSuperAdmin = user?.rol === 'SUPER_ADMIN';
-  const visible = (id) => permitidas[id] !== false;
+  const [cerrados, setCerrados] = useLocalStorage('siau_menu_cerrados', []);
 
-  const items = [
-    { seccion: 'Panel principal' },
-    visible('analytics') && { id: 'analytics', label: 'Reportes y SLA', icon: 'chart' },
-    visible('pqrsf') && { id: 'pqrsf', label: 'Gestión de PQRSF', icon: 'file', badge: contadores?.pendientes || null },
-    visible('reintegros') && { id: 'reintegros', label: 'Reintegros', icon: 'cash', badge: contadores?.reintegros || null },
-    visible('encuestas') && {
-      id: 'encuestas',
-      label: 'Encuestas de satisfacción',
-      icon: 'check',
+  // Pendientes: se mantiene (también dentro del módulo) hasta que se solucionen
+  const pendientes = (n, texto, conteo) => ({
+    badge: n ? (n > 99 ? '99+' : n) : null,
+    badgeClass: `pendiente tono-${tonoPendientes(conteo)}`,
+    badgeTitle: `${n} ${texto}`
+  });
+
+  const insignias = {
+    pqrsf: pendientes(contadores?.pendientes, 'PQRSF pendientes por solucionar', contadores?.semaforoPqrsf),
+    reintegros: pendientes(contadores?.reintegros, 'reintegros pendientes por solucionar', contadores?.semaforoReintegros),
+    tutelas: pendientes(
+      (contadores?.tutelas || 0) + (contadores?.tutelasEspera || 0),
+      `tutelas o requerimientos sin responder${contadores?.tutelasEspera ? ` (${contadores.tutelasEspera} en la sala de espera)` : ''}`,
+      contadores?.tutelasEspera && !contadores?.semaforoTutelas?.rojo ? { amarillo: 1 } : contadores?.semaforoTutelas
+    ),
+    encuestas: {
       badge: contadores?.encuestas ? (contadores.encuestas > 99 ? '99+' : contadores.encuestas) : null,
       badgeClass: 'nuevo',
       badgeTitle: 'Encuestas nuevas desde su última revisión'
     },
-    visible('modales') && { id: 'modales', label: 'Modales', icon: 'image' },
-    visible('auditoria') && { id: 'auditoria', label: 'Auditoría', icon: 'shield' },
-    { seccion: 'Administración' },
-    visible('configuracion') && { id: 'configuracion', label: 'Configuración', icon: 'sliders' },
-    visible('usuarios') && {
-      id: 'usuarios',
-      label: 'Usuarios',
-      icon: 'users',
-      badge: esSuperAdmin ? 'Admin' : 'Mi sede',
-      badgeClass: 'brand'
-    },
-    { seccion: 'Cuenta' },
-    { id: 'perfil', label: 'Mi perfil', icon: 'settings' }
-  ].filter(Boolean);
+    usuarios: { badge: esSuperAdmin ? 'Admin' : 'Mi sede', badgeClass: 'brand' }
+  };
+
+  // Solo los grupos con alguna sección permitida para el usuario
+  const grupos = GRUPOS_MENU.map((g) => ({
+    ...g,
+    secciones: g.secciones.filter((s) => permitidas[s.id] !== false).map((s) => ({ ...s, ...insignias[s.id] }))
+  })).filter((g) => g.secciones.length);
+
+  // Al entrar a una sección se abre su grupo
+  const grupoActivo = grupos.find((g) => g.secciones.some((s) => s.id === activeTab))?.id;
+  useEffect(() => {
+    setCerrados((lista) => (lista.includes(grupoActivo) ? lista.filter((id) => id !== grupoActivo) : lista));
+  }, [grupoActivo, activeTab, setCerrados]);
+
+  const alternar = (id) => setCerrados((lista) => (lista.includes(id) ? lista.filter((x) => x !== id) : [...lista, id]));
 
   return (
     <>
@@ -51,31 +63,44 @@ export default function Sidebar({ user, activeTab, onNavigate, collapsed, mobile
         </div>
 
         <nav className="tail-sidebar-nav">
-          {items.map((item, i) =>
-            item.seccion ? (
-              <div key={`s-${i}`} className="tail-nav-section-title">
-                <span>{item.seccion}</span>
+          {grupos.map((g) => {
+            const abierto = !cerrados.includes(g.id);
+            return (
+              <div key={g.id} className={`tail-nav-grupo ${abierto ? '' : 'cerrado'}`}>
+                <button
+                  type="button"
+                  className="tail-nav-section-title"
+                  onClick={() => alternar(g.id)}
+                  aria-expanded={abierto}
+                  aria-controls={`menu-${g.id}`}
+                >
+                  <span>{g.label}</span>
+                  <Icon name="chevronRight" size={16} />
+                </button>
+                <div id={`menu-${g.id}`} className="tail-nav-grupo-items">
+                  {g.secciones.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`tail-nav-item ${activeTab === item.id ? 'active' : ''}`}
+                      onClick={() => onNavigate(item.id)}
+                      title={collapsed ? item.label : undefined}
+                    >
+                      <span className="tail-nav-item-content">
+                        <Icon name={item.icon} size={22} />
+                        <span className="tail-nav-label">{item.label}</span>
+                      </span>
+                      {item.badge ? (
+                        <span className={`tail-nav-badge ${item.badgeClass || ''}`} title={item.badgeTitle}>
+                          {item.badge}
+                        </span>
+                      ) : null}
+                    </button>
+                  ))}
+                </div>
               </div>
-            ) : (
-              <button
-                key={item.id}
-                type="button"
-                className={`tail-nav-item ${activeTab === item.id ? 'active' : ''}`}
-                onClick={() => onNavigate(item.id)}
-                title={collapsed ? item.label : undefined}
-              >
-                <span className="tail-nav-item-content">
-                  <Icon name={item.icon} size={24} />
-                  <span className="tail-nav-label">{item.label}</span>
-                </span>
-                {item.badge ? (
-                  <span className={`tail-nav-badge ${item.badgeClass || ''}`} title={item.badgeTitle}>
-                    {item.badge}
-                  </span>
-                ) : null}
-              </button>
-            )
-          )}
+            );
+          })}
         </nav>
 
         <div className="tail-sidebar-footer">

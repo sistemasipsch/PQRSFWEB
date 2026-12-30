@@ -1,9 +1,20 @@
 // Exportación CSV pensada para Excel en español (Colombia):
 // separador ";", decimales con coma, BOM UTF-8 (tildes y ñ correctas) y saltos de línea CRLF.
 
+class NumeroTexto {
+  constructor(valor) {
+    this.valor = String(valor ?? '').trim();
+  }
+}
+
+/** Número que en Excel debe quedar como texto, con todos sus dígitos. */
+export const numeroTexto = (valor) => new NumeroTexto(valor);
+
 const celda = (v) => {
   if (v === null || v === undefined) return '';
   if (typeof v === 'number') return Number.isInteger(v) ? String(v) : String(v).replace('.', ',');
+  // Números largos (cuentas, documentos): como texto, o Excel los muestra en notación científica y pierde ceros
+  if (v instanceof NumeroTexto) return /^\d+$/.test(v.valor) ? `"=""${v.valor}"""` : celda(v.valor);
   const s = String(v);
   // Evita que Excel interprete el texto como fórmula (=, +, -, @)
   const seguro = /^[=+\-@]/.test(s) ? `'${s}` : s;

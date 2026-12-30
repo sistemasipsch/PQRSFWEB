@@ -21,6 +21,14 @@ const PATHS = {
       <line x1="6" y1="6" x2="18" y2="18" />
     </>
   ),
+  qr: (
+    <>
+      <rect x="3" y="3" width="7" height="7" rx="1" />
+      <rect x="14" y="3" width="7" height="7" rx="1" />
+      <rect x="3" y="14" width="7" height="7" rx="1" />
+      <path d="M14 14h3v3h-3zM21 14v3M14 21h3M21 21v-1" />
+    </>
+  ),
   chart: (
     <>
       <line x1="18" y1="20" x2="18" y2="10" />
@@ -37,6 +45,12 @@ const PATHS = {
     </>
   ),
   shield: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />,
+  scale: (
+    <>
+      <path d="M12 3v18M7 21h10M5 7h14" />
+      <path d="M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z" />
+    </>
+  ),
   users: (
     <>
       <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
@@ -137,6 +151,7 @@ const PATHS = {
   ),
   chevronLeft: <polyline points="15 18 9 12 15 6" />,
   chevronRight: <polyline points="9 18 15 12 9 6" />,
+  star: <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />,
   check: <polyline points="20 6 9 17 4 12" />,
   mapPin: (
     <>
@@ -217,8 +232,7 @@ const PATHS = {
 };
 
 /** Íconos de relleno (logotipos). */
-const FILLED = {
-};
+const FILLED = {};
 
 export default function Icon({ name, size = 20, strokeWidth = 1.8, className, style }) {
   if (FILLED[name]) {

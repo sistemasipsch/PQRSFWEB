@@ -4,10 +4,11 @@ import Field, { Alert } from '../common/Field';
 import Icon from '../common/Icon';
 import { api } from '../../../services/api';
 import useCatalogos from '../../../hooks/useCatalogos';
-import { esSuperAdmin, rolesAsignables, sedesAsignables } from '../../../utils/permisos';
+import { enTodas, rolesAsignables, sedesAsignables } from '../../../utils/permisos';
 import FirmaCampos from '../common/FirmaCampos';
 import { firmaDeUsuario } from '../../../constants/firma';
 import SelectorSedes from '../common/SelectorSedes';
+import { areaEnSedes, areasDeSedes } from '../../../utils/areas';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -16,7 +17,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * Un coordinador de sede solo puede asignar sus sedes y no asigna el rol de Super Administrador.
  */
 export default function EditarUsuarioModal({ user, usuario, onClose, onGuardado, onActualizado }) {
-  const admin = esSuperAdmin(user);
+  const todas = enTodas(user, 'EDITAR_USUARIOS');
   const [d, setD] = useState({
     nombre: usuario.nombre || '',
     correo: usuario.correo || '',
@@ -34,6 +35,12 @@ export default function EditarUsuarioModal({ user, usuario, onClose, onGuardado,
 
   const esAdminPrincipal = usuario.correo === 'admin@clinicalhouse.co';
 
+  /** El área debe existir en alguna de las sedes del usuario: si deja de estar, se quita. */
+  const cambiarSedes = (nuevas) => {
+    const actual = areas.find((a) => a.nombre === d.area);
+    setD({ ...d, sedes: nuevas, area: actual && !areaEnSedes(actual, nuevas) ? '' : d.area });
+  };
+
   const set = (campo) => (e) => setD({ ...d, [campo]: e.target.value });
 
   const guardar = async (e) => {
@@ -41,7 +48,7 @@ export default function EditarUsuarioModal({ user, usuario, onClose, onGuardado,
     const errs = {};
     if (d.nombre.trim().length < 3) errs.nombre = 'El nombre debe tener al menos 3 caracteres.';
     if (!EMAIL.test(d.correo.trim())) errs.correo = 'El formato del correo no es válido.';
-    if (!admin && !d.sedes.length) errs.sedes = 'Deje al menos una de sus sedes.';
+    if (!todas && !d.sedes.length) errs.sedes = 'Deje al menos una de sus sedes.';
     setErrores(errs);
     if (Object.keys(errs).length) return;
 
@@ -113,31 +120,29 @@ export default function EditarUsuarioModal({ user, usuario, onClose, onGuardado,
               </select>
             </Field>
 
-            <Field label="Área">
+            <Field label="Área" hint={d.sedes.length ? 'Áreas de las sedes elegidas' : undefined}>
               <select value={d.area} onChange={set('area')}>
                 <option value="">Sin área</option>
-                {areas
-                  .filter((a) => a.activo)
-                  .map((a) => (
-                    <option key={a.id} value={a.nombre}>
-                      {a.nombre}
-                    </option>
-                  ))}
+                {areasDeSedes(areas, d.sedes).map((a) => (
+                  <option key={a.id} value={a.nombre}>
+                    {a.nombre}
+                  </option>
+                ))}
               </select>
             </Field>
           </div>
 
           <Field
             label="Sedes"
-            required={!admin}
+            required={!todas}
             error={errores.sedes}
             hint={
-              admin
-                ? 'Puede elegir varias (p. ej. coordinadores). Verá solo las solicitudes de estas sedes y las que llegan sin sede, salvo que su cargo tenga el permiso «Ver todas las sedes».'
+              todas
+                ? 'Puede elegir varias (p. ej. coordinadores). Verá solo las solicitudes de estas sedes y las que llegan sin sede, salvo en los permisos que su rol tenga en todas las sedes.'
                 : 'Solo puede asignar sus sedes.'
             }
           >
-            <SelectorSedes sedes={sedesAsignables(user, sedes)} valor={d.sedes} onChange={(v) => setD({ ...d, sedes: v })} />
+            <SelectorSedes sedes={sedesAsignables(user, sedes, 'EDITAR_USUARIOS')} valor={d.sedes} onChange={cambiarSedes} />
           </Field>
 
           <Field

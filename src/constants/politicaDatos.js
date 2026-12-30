@@ -54,6 +54,11 @@ export const SECCIONES_POLITICA = [
   }
 ];
 
+/** Radicación manual: el funcionario deja constancia de la autorización del ciudadano. */
+export const TEXTO_CONFIRMACION_FUNCIONARIO =
+  `Confirmo que informé esta política al ciudadano y que autorizó a ${RESPONSABLE.nombre} para el tratamiento de sus datos ` +
+  'personales y los del paciente, incluidos los datos sensibles.';
+
 export const TEXTO_ACEPTACION =
   `Autorizo de manera previa, expresa e informada a ${RESPONSABLE.nombre} para el tratamiento de mis datos personales ` +
   'y los del paciente, incluidos los datos sensibles, con las finalidades descritas en esta política.';

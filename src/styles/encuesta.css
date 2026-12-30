@@ -251,6 +251,10 @@
 }
 
 /* Respuestas abiertas: más bajas que el textarea general del formulario (180 px) */
+.encuesta-abiertas {
+  margin-bottom: 20px;
+}
+
 textarea.encuesta-textarea {
   min-height: 90px;
 }

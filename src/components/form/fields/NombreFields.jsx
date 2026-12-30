@@ -1,6 +1,6 @@
 import React from 'react';
 import { TextField } from './FormFields';
-import { soloLetras } from '../../../utils/validacion';
+import { propsNombre, soloLetras } from '../../../utils/validacion';
 
 /**
  * Nombre de una persona separado en sus partes, en el mismo orden que el formulario PQRSF.
@@ -11,7 +11,7 @@ export default function NombreFields({ prefijo, datos, setCampo, de = '', requer
   const props = (campo) => ({
     name: `${prefijo}${campo}`,
     datos,
-    onChange: (e) => setCampo(e.target.name, soloLetras(e.target.value)),
+    ...propsNombre((v) => setCampo(`${prefijo}${campo}`, v), soloLetras),
     maxLength: 45,
     autoComplete: 'off'
   });

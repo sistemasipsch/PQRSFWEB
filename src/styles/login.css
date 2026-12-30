@@ -13,9 +13,12 @@
 
 .login-page::before {
   content: '';
-  position: absolute;
+  position: fixed;
   inset: 0;
-  background: rgba(17, 24, 39, 0.28);
+  background:
+    linear-gradient(rgba(17, 24, 39, 0.28), rgba(17, 24, 39, 0.28)),
+    url('/assets/SEDES.png') center / cover no-repeat;
+  animation: loginFondo 24s ease-in-out infinite alternate;
   pointer-events: none;
 }
 
@@ -29,13 +32,13 @@
   box-shadow:
     0 25px 60px rgba(0, 0, 0, 0.28),
     0 4px 16px rgba(0, 0, 0, 0.08);
-  animation: loginIn 0.3s ease-out;
+  animation: loginIn 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes loginIn {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(26px) scale(0.97);
   }
   to {
     opacity: 1;
@@ -248,4 +251,90 @@
 .login-card input.login-input::placeholder {
   color: #b4bcc8;
   opacity: 1;
+}
+
+/* ---------- Animaciones ---------- */
+@keyframes loginFondo {
+  to {
+    transform: scale(1.07);
+  }
+}
+@keyframes loginSubir {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes loginLogo {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  60% {
+    transform: scale(1.04);
+  }
+}
+@keyframes loginSacudir {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+@keyframes loginGiro {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.login-logo {
+  animation: loginLogo 0.6s ease-out 0.15s backwards;
+}
+.login-title,
+.login-field,
+.login-btn,
+.login-links,
+.login-footer {
+  animation: loginSubir 0.4s ease-out 0.2s backwards;
+}
+.login-field:nth-of-type(2) {
+  animation-delay: 0.28s;
+}
+.login-btn {
+  animation-delay: 0.36s;
+  transition:
+    background-color 0.15s,
+    box-shadow 0.2s,
+    transform 0.15s;
+}
+.login-links,
+.login-footer {
+  animation-delay: 0.44s;
+}
+.login-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(16, 98, 234, 0.4);
+}
+.login-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.login-alert.error {
+  animation: loginSacudir 0.4s ease-in-out;
+}
+.login-alert.success {
+  animation: loginSubir 0.3s ease-out;
+}
+.login-btn[aria-busy='true']::before {
+  content: '';
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: 10px;
+  vertical-align: -3px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #fff;
+  animation: loginGiro 0.7s linear infinite;
 }

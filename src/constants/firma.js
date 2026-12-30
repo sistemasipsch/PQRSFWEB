@@ -1,6 +1,6 @@
 // Firma de los correos. La institucional (la misma de backend/mail/Firma.java) cierra los correos
 // automáticos; la respuesta al ciudadano sale con la firma del funcionario que la envía.
-export const FIRMA_CORREO = {
+const FIRMA_CORREO = {
   nombre: 'Andrea Silva',
   cargo: 'Coordinadora de servicio de la información y Atención al Usuario (SIAU) IPS CLINICAL HOUSE',
   direccion: 'Dirección: Av. 1E # 11-152 Quinta Vélez',

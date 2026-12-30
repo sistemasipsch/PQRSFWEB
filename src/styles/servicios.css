@@ -1,0 +1,291 @@
+/* ---------- Encuesta de satisfacción de servicios ---------- */
+.srv-barra-superior {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+}
+.srv-barra-superior > p,
+.srv-ayuda {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--tail-text-body);
+}
+.srv-ayuda {
+  margin-bottom: 14px;
+}
+.srv-encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.srv-encabezado h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--tail-black);
+}
+.srv-encabezado select[aria-label] {
+  width: auto;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--tail-stroke);
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+}
+.srv-kpis.tail-kpi-grid {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+.srv-kpis .tail-kpi-row {
+  justify-content: flex-start;
+  align-items: baseline;
+  gap: 8px;
+}
+.srv-kpis small {
+  color: var(--tail-text-body);
+}
+.srv-kpis .tail-trend-pill {
+  align-self: flex-start;
+}
+
+/* Filtros puestos */
+.srv-activos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.srv-activos button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #e3edfd;
+  color: #1d4f9e;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.srv-activos button:hover {
+  background: #d2e2fc;
+}
+
+/* Preguntas al 100% */
+.srv-preguntas {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.srv-pregunta-titulo {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  color: var(--tail-text-body);
+}
+.srv-pregunta-titulo strong,
+.srv-pregunta-titulo b,
+.srv-leyenda b {
+  color: var(--tail-black);
+}
+.srv-barra {
+  display: flex;
+  gap: 2px;
+  height: 26px;
+}
+.srv-barra button {
+  flex: 1 1 0;
+  min-width: 5px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+.srv-barra button:first-child {
+  border-radius: 4px 0 0 4px;
+}
+.srv-barra button:last-child {
+  border-radius: 0 4px 4px 0;
+}
+.srv-barra button:hover,
+.srv-barra button[aria-pressed='true'] {
+  filter: brightness(0.9);
+}
+.srv-barra button:focus-visible {
+  outline: 2px solid var(--tail-black);
+  outline-offset: 1px;
+}
+.srv-leyenda {
+  margin: 8px 0 0;
+}
+
+/* Barras de porcentaje: la pista marca el 100% */
+.srv-pista {
+  display: block;
+  border-radius: 0 4px 4px 0;
+  background: #eef1f5;
+}
+.rep-fila .srv-valor {
+  width: 122px;
+  text-align: right;
+}
+.srv-enlace {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.srv-enlace:hover {
+  color: var(--tail-primary);
+  text-decoration: underline;
+}
+.srv-mas {
+  margin-top: 12px;
+  text-align: center;
+}
+
+/* Respuestas */
+.srv-buscar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+.srv-buscar .tail-search-input-group {
+  flex: 1 1 300px;
+}
+.srv-casilla {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.srv-casilla input {
+  width: 17px;
+  height: 17px;
+}
+.srv-opinion {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.srv-recorte span {
+  display: -webkit-box;
+  max-width: 240px;
+  margin: 0 auto;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* Subir el Excel */
+.srv-pasos {
+  margin: 0 0 18px;
+  padding-left: 20px;
+  line-height: 1.7;
+}
+.srv-archivo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 1.5px dashed var(--tail-stroke);
+  border-radius: 12px;
+  color: var(--tail-text-strong);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.srv-archivo:hover,
+.srv-archivo:focus-within {
+  border-color: var(--tail-primary);
+  background: var(--tail-primary-25);
+}
+.srv-archivo input,
+.srv-boton-archivo input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.srv-vacio {
+  text-align: center;
+}
+.srv-vacio > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+/* Tarjeta QR */
+.srv-tarjeta {
+  display: block;
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto;
+  border: 1px solid var(--tail-stroke);
+  border-radius: 12px;
+}
+.srv-tarjeta.movible {
+  cursor: move;
+  touch-action: none;
+}
+.srv-config {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 380px);
+  align-items: start;
+  gap: 32px;
+}
+.srv-config-datos {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.srv-config-datos h3,
+.srv-config-datos p {
+  margin: 0 0 4px;
+}
+.srv-diseno > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+.srv-boton-archivo {
+  position: relative;
+  cursor: pointer;
+}
+@media (max-width: 560px) {
+  .srv-kpis.tail-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .srv-kpis .tail-kpi-card {
+    padding: 14px;
+  }
+  .srv-kpis .tail-kpi-value {
+    font-size: 24px;
+  }
+}
+@media (max-width: 800px) {
+  .srv-config {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

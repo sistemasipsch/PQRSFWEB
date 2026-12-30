@@ -42,7 +42,7 @@ export default function LoginForm({ correoInicial = '', onLogin, onOlvido, onErr
         <PasswordInput id="login-password" value={password} onChange={setPassword} placeholder="Escribe tu contraseña" />
       </div>
 
-      <button type="submit" className="login-btn" disabled={cargando}>
+      <button type="submit" className="login-btn" aria-busy={cargando} disabled={cargando}>
         {cargando ? 'Ingresando…' : 'Ingresar'}
       </button>
 

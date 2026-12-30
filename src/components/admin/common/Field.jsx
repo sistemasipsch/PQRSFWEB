@@ -29,6 +29,24 @@ export function Alert({ tipo = 'exito', children, onClose }) {
   );
 }
 
+/** Filas de relleno animadas mientras llega la primera página de una tabla. */
+export function FilasCargando({ columnas, texto = 'Cargando…', filas = 5 }) {
+  return Array.from({ length: filas }, (_, f) => (
+    <tr key={`cargando-${f}`}>
+      {Array.from({ length: columnas }, (_, c) => (
+        <td key={c}>
+          <span className="tail-esqueleto" aria-hidden="true" />
+          {f === 0 && c === 0 && (
+            <span className="tail-oculto" role="status">
+              {texto}
+            </span>
+          )}
+        </td>
+      ))}
+    </tr>
+  ));
+}
+
 export function EmptyRow({ colSpan, children }) {
   return (
     <tr>

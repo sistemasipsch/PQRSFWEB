@@ -1,15 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Icon from '../common/Icon';
+import Paginacion from '../common/Paginacion';
+import { TAMANO_PAGINA } from '../../../constants/paginacion';
 import SearchBar from '../layout/SearchBar';
 import { BarraFiltros, Filtro } from '../common/Filtros';
 import Modal from '../common/Modal';
-import { EmptyRow } from '../common/Field';
+import ExportarConsolidadoModal from '../modals/ExportarConsolidadoModal';
+import { EmptyRow, FilasCargando } from '../common/Field';
 import { api } from '../../../services/api';
 import useCatalogos from '../../../hooks/useCatalogos';
-import { sedesDelUsuario } from '../../../utils/permisos';
+import { puede, puedeEn, sedesDelUsuario } from '../../../utils/permisos';
 import useDebounce from '../../../hooks/useDebounce';
 import { formatearFecha, formatearFechaHora } from '../../../utils/format';
-import { descargarCSV, fechaCSV, horaCSV, porcentaje } from '../../../utils/csv';
+import { porcentaje } from '../../../utils/csv';
 import {
   POSITIVAS,
   PREGUNTAS_CALIFICACION,
@@ -18,8 +21,6 @@ import {
   SERVICIOS,
   etiquetaOpcion
 } from '../../../constants/encuesta';
-
-const TAMANO_PAGINA = 15;
 
 /** Porcentaje de respuestas positivas de una pregunta (sobre quienes la respondieron). */
 const positivas = (conteo = {}, campo) => {
@@ -80,8 +81,12 @@ function DetalleEncuestaModal({ encuesta: e, onClose }) {
     <Modal
       width={820}
       onClose={onClose}
-      title="Encuesta de satisfacción"
-      subtitle={`Diligenciada el ${formatearFechaHora(e.fechaRegistro)}`}
+      title={`Encuesta de satisfacción${e.consecutivo ? ` · ${e.consecutivo}` : ''}`}
+      subtitle={
+        e.origen === 'MANUAL'
+          ? `Registrada el ${formatearFechaHora(e.fechaRegistro)} por ${e.radicadoPorNombre} (radicación manual)`
+          : `Diligenciada el ${formatearFechaHora(e.fechaRegistro)}`
+      }
     >
       <div className="tail-modal-body">
         <div className="tail-detail-grid">
@@ -139,7 +144,16 @@ function DetalleEncuestaModal({ encuesta: e, onClose }) {
 /**
  * Encuestas de satisfacción (formulario público /satisfaccion): resultados por pregunta y bandeja de respuestas.
  */
-export default function EncuestasView({ user, termino, buscador, onBuscando, onResultados, onNotificar, nuevasDesdeId = null, recargarToken = 0 }) {
+export default function EncuestasView({
+  user,
+  termino,
+  buscador,
+  onBuscando,
+  onResultados,
+  onNotificar,
+  nuevasDesdeId = null,
+  recargarToken = 0
+}) {
   const [filtros, setFiltros] = useState({ desde: '', hasta: '', sede: 'todos', servicio: 'todos' });
   const [pagina, setPagina] = useState(0);
   const [datos, setDatos] = useState({ content: [], totalPages: 1, totalElements: 0 });
@@ -147,8 +161,9 @@ export default function EncuestasView({ user, termino, buscador, onBuscando, onR
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
   const [detalle, setDetalle] = useState(null);
-  const [exportando, setExportando] = useState(false);
+  const [exportando, setExportando] = useState(false); // ventana del consolidado
 
+  const verResultados = puede(user, 'RESULTADOS_ENCUESTAS');
   const terminoDebounced = useDebounce(termino || '', 300);
 
   /** Encuesta recibida después de la última vez que el usuario abrió el módulo. */
@@ -163,7 +178,7 @@ export default function EncuestasView({ user, termino, buscador, onBuscando, onR
     try {
       const [lista, res] = await Promise.all([
         api.listarEncuestas({ ...filtros, termino: terminoDebounced.trim(), page: pagina, size: TAMANO_PAGINA }),
-        api.resumenEncuestas(filtros)
+        verResultados ? api.resumenEncuestas(filtros) : null
       ]);
       setDatos({ content: lista?.content || [], totalPages: lista?.totalPages || 1, totalElements: lista?.totalElements || 0 });
       setResumen(res);
@@ -175,70 +190,20 @@ export default function EncuestasView({ user, termino, buscador, onBuscando, onR
       setCargando(false);
       onBuscando?.(false);
     }
-  }, [filtros, terminoDebounced, pagina, onBuscando, onResultados, recargarToken]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [filtros, terminoDebounced, pagina, onBuscando, onResultados, recargarToken, verResultados]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     cargar();
   }, [cargar]);
 
   // Opciones de filtro: las listas del formulario más las que aparezcan en las respuestas
-  // Solo las sedes que ve el usuario (todas si tiene el permiso «Ver todas las sedes»)
+  // Solo las sedes que ve el usuario (todas si su permiso es en todas)
   const { sedes: catalogoSedes } = useCatalogos();
-  const sedes = useMemo(() => sedesDelUsuario(user, catalogoSedes), [user, catalogoSedes]);
+  const sedes = useMemo(() => sedesDelUsuario(user, catalogoSedes, 'LISTAR_ENCUESTAS'), [user, catalogoSedes]);
   const servicios = useMemo(() => [...new Set([...SERVICIOS, ...Object.keys(resumen?.porServicio || {})])], [resumen]);
 
   const cambiarFiltro = (campo, valor) => setFiltros((f) => ({ ...f, [campo]: valor }));
   const hayFiltros = filtros.desde || filtros.hasta || filtros.sede !== 'todos' || filtros.servicio !== 'todos';
-
-  const exportar = async () => {
-    setExportando(true);
-    try {
-      const filas = await api.exportarEncuestas(filtros);
-      descargarCSV(`encuestas-satisfaccion-${new Date().toISOString().slice(0, 10)}.csv`, [
-        [
-          'Fecha',
-          'Hora',
-          'Primer apellido',
-          'Segundo apellido',
-          'Primer nombre',
-          'Segundo nombre',
-          'Tipo de documento',
-          'Número de documento',
-          'Teléfono',
-          'Entidad',
-          'Sede',
-          'Servicio',
-          'Profesional',
-          ...PREGUNTAS_CALIFICACION.map((p, i) => `P${i + 1}. ${p.texto}`),
-          PREGUNTA_MEJORAR,
-          PREGUNTA_EXPECTATIVAS
-        ],
-        ...(filas || []).map((e) => [
-          fechaCSV(e.fechaRegistro),
-          horaCSV(e.fechaRegistro),
-          e.pacientePrimerApellido || '',
-          e.pacienteSegundoApellido || '',
-          e.pacientePrimerNombre || e.pacienteNombre,
-          e.pacienteSegundoNombre || '',
-          e.tipoDocumento || '',
-          e.documento,
-          e.telefono,
-          e.entidad,
-          e.sede,
-          e.servicio,
-          e.profesional,
-          ...PREGUNTAS_CALIFICACION.map((p) => e[p.campo] || ''),
-          e.servicioMejorar,
-          e.expectativas || ''
-        ])
-      ]);
-      onNotificar?.('exito', `Se exportaron ${filas?.length || 0} encuesta${filas?.length === 1 ? '' : 's'}.`);
-    } catch (e) {
-      onNotificar?.('error', e.message);
-    } finally {
-      setExportando(false);
-    }
-  };
 
   const p = resumen?.preguntas || {};
   const experiencia = positivas(p.experienciaGlobal, 'experienciaGlobal');
@@ -257,24 +222,41 @@ export default function EncuestasView({ user, termino, buscador, onBuscando, onR
                 onChange={buscador.onCambiar}
                 buscando={buscador.buscando}
                 resultados={buscador.resultados}
-                placeholder="Buscar paciente, documento, profesional o entidad…"
+                placeholder="Buscar radicado, paciente, documento, profesional o entidad…"
                 ariaLabel="Buscar encuestas de satisfacción"
               />
             )
           }
           acciones={
-            <button type="button" className="tail-btn-secondary" onClick={exportar} disabled={exportando || !resumen?.total}>
-              <Icon name="download" size={16} /> {exportando ? 'Exportando…' : 'Exportar CSV'}
-            </button>
+            puede(user, 'EXPORTAR_ENCUESTAS') && (
+              <button
+                type="button"
+                className="tail-btn-secondary"
+                onClick={() => setExportando(true)}
+                title="Todas las encuestas de un rango de fechas, en Excel o PDF"
+              >
+                <Icon name="download" size={16} /> Exportar consolidado
+              </button>
+            )
           }
           hayFiltros={Boolean(hayFiltros)}
           onLimpiar={() => setFiltros({ desde: '', hasta: '', sede: 'todos', servicio: 'todos' })}
         >
           <Filtro label="Desde">
-            <input type="date" value={filtros.desde} max={filtros.hasta || undefined} onChange={(e) => cambiarFiltro('desde', e.target.value)} />
+            <input
+              type="date"
+              value={filtros.desde}
+              max={filtros.hasta || undefined}
+              onChange={(e) => cambiarFiltro('desde', e.target.value)}
+            />
           </Filtro>
           <Filtro label="Hasta">
-            <input type="date" value={filtros.hasta} min={filtros.desde || undefined} onChange={(e) => cambiarFiltro('hasta', e.target.value)} />
+            <input
+              type="date"
+              value={filtros.hasta}
+              min={filtros.desde || undefined}
+              onChange={(e) => cambiarFiltro('hasta', e.target.value)}
+            />
           </Filtro>
           <Filtro label="Sede">
             <select className="tail-select-control" value={filtros.sede} onChange={(e) => cambiarFiltro('sede', e.target.value)}>
@@ -299,24 +281,26 @@ export default function EncuestasView({ user, termino, buscador, onBuscando, onR
         </BarraFiltros>
       </div>
 
-      <div className="tail-kpi-grid">
-        <Kpi label="Encuestas recibidas" valor={resumen?.total ?? '—'} />
-        <Kpi
-          label="Experiencia global buena o muy buena"
-          valor={pct(experiencia)}
-          sub={experiencia.respondieron ? `${experiencia.respondieron} resp.` : null}
-        />
-        <Kpi
-          label="Recomendaría Clinical House"
-          valor={pct(recomienda)}
-          sub={recomienda.respondieron ? `${recomienda.respondieron} resp.` : null}
-        />
-        <Kpi
-          label="Atención asistencial buena o muy buena"
-          valor={pct(asistencial)}
-          sub={asistencial.respondieron ? `${asistencial.respondieron} resp.` : null}
-        />
-      </div>
+      {verResultados && (
+        <div className="tail-kpi-grid">
+          <Kpi label="Encuestas recibidas" valor={resumen?.total ?? '—'} />
+          <Kpi
+            label="Experiencia global buena o muy buena"
+            valor={pct(experiencia)}
+            sub={experiencia.respondieron ? `${experiencia.respondieron} resp.` : null}
+          />
+          <Kpi
+            label="Recomendaría Clinical House"
+            valor={pct(recomienda)}
+            sub={recomienda.respondieron ? `${recomienda.respondieron} resp.` : null}
+          />
+          <Kpi
+            label="Atención asistencial buena o muy buena"
+            valor={pct(asistencial)}
+            sub={asistencial.respondieron ? `${asistencial.respondieron} resp.` : null}
+          />
+        </div>
+      )}
 
       {resumen?.total ? (
         <div className="encuestas-dist-grid">
@@ -358,30 +342,37 @@ export default function EncuestasView({ user, termino, buscador, onBuscando, onR
           <table className="tail-modern-table">
             <thead>
               <tr>
+                <th>Radicado</th>
                 <th>Fecha</th>
                 <th>Paciente</th>
                 <th>Sede / servicio</th>
                 <th>Profesional</th>
                 <th>Experiencia global</th>
                 <th>Recomendaría</th>
-                <th style={{ textAlign: 'right' }}>Acciones</th>
+                <th>Acciones</th>
               </tr>
             </thead>
             <tbody className={cargando ? 'tail-loading-fade' : ''}>
               {error ? (
-                <EmptyRow colSpan={7}>
+                <EmptyRow colSpan={8}>
                   <span className="tail-text-danger">{error}</span>
                 </EmptyRow>
               ) : cargando && datos.content.length === 0 ? (
-                <EmptyRow colSpan={7}>Cargando encuestas…</EmptyRow>
+                <FilasCargando columnas={8} texto="Cargando encuestas…" />
               ) : datos.content.length === 0 ? (
-                <EmptyRow colSpan={7}>No se encontraron encuestas con los criterios seleccionados.</EmptyRow>
+                <EmptyRow colSpan={8}>No se encontraron encuestas con los criterios seleccionados.</EmptyRow>
               ) : (
                 datos.content.map((e) => (
                   <tr key={e.id} className={esNueva(e) ? 'encuesta-fila-nueva' : undefined}>
+                    <td className="tail-cell-strong">{e.consecutivo || '—'}</td>
                     <td className="tail-cell-muted">
                       {formatearFecha(e.fechaRegistro)}
                       {esNueva(e) && <span className="encuesta-pill-nueva">Nueva</span>}
+                      {e.origen === 'MANUAL' && (
+                        <div className="tail-cell-sub" title={`Registrada por ${e.radicadoPorNombre}`}>
+                          Radicación manual
+                        </div>
+                      )}
                     </td>
                     <td>
                       <div className="tail-cell-strong">{e.pacienteNombre}</div>
@@ -396,8 +387,14 @@ export default function EncuestasView({ user, termino, buscador, onBuscando, onR
                     <td>{e.profesional}</td>
                     <td>{etiquetaOpcion(e.experienciaGlobal)}</td>
                     <td>{etiquetaOpcion(e.recomendaria)}</td>
-                    <td style={{ textAlign: 'right' }}>
-                      <button type="button" onClick={() => setDetalle(e)} className="tail-icon-action-btn" title="Ver encuesta completa">
+                    <td>
+                      <button
+                        type="button"
+                        disabled={!puedeEn(user, 'DETALLE_ENCUESTAS', e.sede)}
+                        onClick={() => setDetalle(e)}
+                        className="tail-icon-action-btn"
+                        title="Ver encuesta completa"
+                      >
                         <Icon name="eye" size={16} />
                       </button>
                     </td>
@@ -408,35 +405,18 @@ export default function EncuestasView({ user, termino, buscador, onBuscando, onR
           </table>
         </div>
 
-        {datos.totalPages > 1 && (
-          <div className="tail-pagination">
-            <span>
-              Página {pagina + 1} de {datos.totalPages}
-            </span>
-            <div>
-              <button
-                type="button"
-                className="tail-icon-action-btn"
-                disabled={pagina === 0}
-                onClick={() => setPagina((n) => n - 1)}
-                aria-label="Página anterior"
-              >
-                <Icon name="chevronLeft" size={16} />
-              </button>
-              <button
-                type="button"
-                className="tail-icon-action-btn"
-                disabled={pagina + 1 >= datos.totalPages}
-                onClick={() => setPagina((n) => n + 1)}
-                aria-label="Página siguiente"
-              >
-                <Icon name="chevronRight" size={16} />
-              </button>
-            </div>
-          </div>
-        )}
+        <Paginacion pagina={pagina} totalPaginas={datos.totalPages} total={datos.totalElements} onPagina={setPagina} />
       </div>
 
+      {exportando && (
+        <ExportarConsolidadoModal
+          modulo="satisfaccion"
+          user={user}
+          fechas={filtros}
+          onNotificar={onNotificar}
+          onClose={() => setExportando(false)}
+        />
+      )}
       {detalle && <DetalleEncuestaModal encuesta={detalle} onClose={() => setDetalle(null)} />}
     </>
   );

@@ -2,17 +2,24 @@ import React, { useEffect, useState } from 'react';
 import Modal from '../common/Modal';
 import Icon from '../common/Icon';
 import { EstadoBadge, RiesgoBadge, SlaBadge, TipoBadge } from '../common/Badges';
+import BotonVistaPrevia from '../../common/BotonVistaPrevia';
 import FilePreviewModal from './FilePreviewModal';
+import CompletarDatosModal from './CompletarDatosModal';
+import SolucionTab from '../common/SolucionTab';
 import { api } from '../../../services/api';
 import { SelectorSede } from '../common/Sedes';
 import { MEDIOS_RESPUESTA, estadoLabel, normalizarEstado } from '../../../constants/pqrsf';
-import { formatearBytes, formatearFechaHora } from '../../../utils/format';
-import { imprimirReportePqrsf } from '../../../utils/imprimir';
-import { puede } from '../../../utils/permisos';
+import { datosFaltantes, filasAutoria, formatearBytes, formatearFechaHora } from '../../../utils/format';
+import { excelPqrsf, pdfPqrsf } from '../../../utils/documentos';
+import { puedeEn } from '../../../utils/permisos';
+import { areasDeSedes } from '../../../utils/areas';
+
+const PERMISO_TAB = { adjuntos: 'ADJUNTOS_PQRSF', solucion: 'SOLUCION_PQRSF', traza: 'TRAZA_PQRSF' };
 
 const TABS = [
   { id: 'solicitud', label: 'Solicitud' },
   { id: 'adjuntos', label: 'Adjuntos' },
+  { id: 'solucion', label: 'Solución' },
   { id: 'traza', label: 'Trazabilidad' }
 ];
 
@@ -21,6 +28,7 @@ export default function DetallePqrsfModal({ pqrsf: inicial, user, onClose, onRes
   const [p, setP] = useState(inicial);
   const [tab, setTab] = useState('solicitud');
   const [adjunto, setAdjunto] = useState(null);
+  const [completando, setCompletando] = useState(false);
   const [areas, setAreas] = useState([]);
   const [sedes, setSedes] = useState([]);
   const [guardandoArea, setGuardandoArea] = useState(false);
@@ -51,6 +59,7 @@ export default function DetallePqrsfModal({ pqrsf: inicial, user, onClose, onRes
     setErrorArea('');
     try {
       const act = await api.asignarSede(p.id, sede);
+      if (p.area && !act.area) setErrorArea(`El área ${p.area} no pertenece a esa sede: asigne una nueva.`);
       setP(act);
       onActualizada?.(act);
     } catch (e) {
@@ -74,7 +83,10 @@ export default function DetallePqrsfModal({ pqrsf: inicial, user, onClose, onRes
     }
   };
 
-  const areasActivas = areas.filter((a) => a.activo || a.nombre === p.area);
+  const registrarDescarga = async (tipo) => setP(await api.registrarDescarga(p.id, tipo.toUpperCase()));
+
+  const areasSede = areasDeSedes(areas, p.sede);
+  const faltantes = datosFaltantes(p);
 
   // Movimiento de la traza con el que se cerró la solicitud
   const cierre =
@@ -90,7 +102,7 @@ export default function DetallePqrsfModal({ pqrsf: inicial, user, onClose, onRes
       ? [p.respDireccion, p.respBarrio, p.respMunicipio].filter(Boolean).join(', ')
       : medio === 'B'
         ? [p.respCelular, p.respTelefonoFijo].filter(Boolean).join(' / ')
-        : p.respCorreo || p.famEmail;
+        : p.respCorreo || p.famEmail || p.pacEmail;
 
   return (
     <>
@@ -100,24 +112,39 @@ export default function DetallePqrsfModal({ pqrsf: inicial, user, onClose, onRes
         title={
           <div className="tail-detail-title">
             <span className="tail-radicado-pill static">{p.consecutivo}</span>
+            {p.consecutivoRespuesta && (
+              <span className="tail-radicado-pill static respuesta" title="Consecutivo de la respuesta">
+                Respuesta {p.consecutivoRespuesta}
+              </span>
+            )}
             <TipoBadge tipo={p.tipoSolicitud} />
             <EstadoBadge estado={p.estado} />
           </div>
         }
-        subtitle={`Radicada el ${formatearFechaHora(p.fechaRadicacion)} · Responsable: ${p.responsableAsignado || 'Sin asignar'}`}
+        subtitle={`Radicada el ${formatearFechaHora(p.fechaRadicacion)}${p.origen === 'CORREO' && p.inicioPlazo !== p.fechaRadicacion ? ` · El plazo corre desde el correo: ${formatearFechaHora(p.inicioPlazo)}` : ''} · Responsable: ${p.responsableAsignado || 'Sin asignar'}`}
         footer={
           <>
-            {puede(user, 'IMPRIMIR_PQRSF') && (
-              <button
-                type="button"
-                className="tail-btn-secondary"
-                onClick={() => imprimirReportePqrsf(p)}
-                title="Reporte completo para imprimir o guardar como PDF"
+            {puedeEn(user, 'PDF_PQRSF', p.sede) && (
+              <BotonVistaPrevia
+                tipo="pdf"
+                alDescargar={registrarDescarga}
+                generar={() => pdfPqrsf(p)}
+                title="Abrir el formato PSIAU-FO-05 en el navegador"
               >
-                <Icon name="printer" size={16} /> Imprimir / PDF
-              </button>
+                <Icon name="external" size={16} /> PDF
+              </BotonVistaPrevia>
             )}
-            {puede(user, 'RESPONDER_CORREO') && (
+            {puedeEn(user, 'EXCEL_PQRSF', p.sede) && (
+              <BotonVistaPrevia
+                tipo="excel"
+                alDescargar={registrarDescarga}
+                generar={() => excelPqrsf(p)}
+                title="Vista preliminar del mismo formato, en Excel"
+              >
+                <Icon name="eye" size={16} /> Excel
+              </BotonVistaPrevia>
+            )}
+            {puedeEn(user, 'RESPONDER_CORREO', p.sede) && (
               <button type="button" className="tail-btn-primary" onClick={() => onResponder(p)}>
                 <Icon name="mail" size={16} /> Responder por correo
               </button>
@@ -126,17 +153,18 @@ export default function DetallePqrsfModal({ pqrsf: inicial, user, onClose, onRes
         }
       >
         <div className="tail-detail-sla">
-          <RiesgoBadge nivel={p.nivelRiesgo} />
+          <RiesgoBadge pqrsf={p} />
           <SlaBadge pqrsf={p} />
           {p.fechaLimite && <span className="tail-cell-muted">Fecha límite: {formatearFechaHora(p.fechaLimite)}</span>}
           <label className="tail-detail-area">
             <span>Sede</span>
             <SelectorSede
               user={user}
+              permiso="SEDE_PQRSF"
               sedes={sedes}
               value={p.sede}
               onChange={cambiarSede}
-              disabled={guardandoArea || !puede(user, 'ASIGNAR_RESPONSABLE')}
+              disabled={guardandoArea || !puedeEn(user, 'SEDE_PQRSF', p.sede)}
               ariaLabel="Sede de la solicitud"
             />
           </label>
@@ -145,16 +173,21 @@ export default function DetallePqrsfModal({ pqrsf: inicial, user, onClose, onRes
             <select
               value={p.area || ''}
               onChange={(e) => cambiarArea(e.target.value)}
-              disabled={guardandoArea || !puede(user, 'ASIGNAR_RESPONSABLE')}
+              disabled={guardandoArea || !puedeEn(user, 'AREA_PQRSF', p.sede)}
               className="tail-select-control tail-select-sm"
               aria-label="Área involucrada"
             >
               <option value="">Sin área</option>
-              {areasActivas.map((a) => (
-                <option key={a.id} value={a.nombre} disabled={!a.activo}>
+              {areasSede.map((a) => (
+                <option key={a.id} value={a.nombre}>
                   {a.nombre}
                 </option>
               ))}
+              {p.area && !areasSede.some((a) => a.nombre === p.area) && (
+                <option value={p.area} disabled>
+                  {p.area}
+                </option>
+              )}
             </select>
           </label>
         </div>
@@ -170,13 +203,36 @@ export default function DetallePqrsfModal({ pqrsf: inicial, user, onClose, onRes
                   el {formatearFechaHora(cierre.fechaRegistro)} por {cierre.usuarioResponsable}
                 </>
               ) : null}
-              . El estado ya no se puede modificar.
+              .{' '}
+              {p.consecutivoRespuesta && (
+                <>
+                  Salió con el consecutivo de respuesta <strong>{p.consecutivoRespuesta}</strong>.{' '}
+                </>
+              )}
+              El estado ya no se puede modificar.
             </span>
           </div>
         )}
 
+        {p.origen === 'CORREO' && normalizarEstado(p.estado) !== 'solucionado' && (
+          <div className="tail-correo-banner">
+            <Icon name="mail" size={16} />
+            <span>
+              {p.enteControl ? `Ente de control por correo: ${p.enteControl}.` : 'Llegó por correo.'}{' '}
+              {faltantes > 0
+                ? `Faltan ${faltantes} dato${faltantes === 1 ? '' : 's'} del formulario.`
+                : 'Tiene todos los datos del formulario.'}
+            </span>
+            {puedeEn(user, 'EDITAR_DATOS_PQRSF', p.sede) && (
+              <button type="button" className="tail-btn-secondary" onClick={() => setCompletando(true)}>
+                {faltantes > 0 ? 'Completar datos' : 'Editar datos'}
+              </button>
+            )}
+          </div>
+        )}
+
         <div className="tail-tabs">
-          {TABS.map((t) => (
+          {TABS.filter((t) => !PERMISO_TAB[t.id] || puedeEn(user, PERMISO_TAB[t.id], p.sede)).map((t) => (
             <button key={t.id} type="button" className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
               {t.label}
               {t.id === 'adjuntos' && <span className="tail-tab-count">{p.adjuntos?.length || 0}</span>}
@@ -191,6 +247,25 @@ export default function DetallePqrsfModal({ pqrsf: inicial, user, onClose, onRes
               <div className="tail-detail-section">
                 <h4>Descripción</h4>
                 <div className="tail-detail-text">{p.descripcion}</div>
+              </div>
+
+              {p.observaciones && (
+                <div className="tail-detail-section">
+                  <h4>Observaciones</h4>
+                  <div className="tail-detail-text">{p.observaciones}</div>
+                </div>
+              )}
+
+              <div className="tail-detail-section">
+                <h4>Radicación y asignación</h4>
+                <dl>
+                  {filasAutoria(p).map(([etiqueta, valor]) => (
+                    <React.Fragment key={etiqueta}>
+                      <dt>{etiqueta}</dt>
+                      <dd>{valor}</dd>
+                    </React.Fragment>
+                  ))}
+                </dl>
               </div>
 
               <div className="tail-detail-grid">
@@ -231,8 +306,12 @@ export default function DetallePqrsfModal({ pqrsf: inicial, user, onClose, onRes
                     <dt>Contacto</dt>
                     <dd>
                       {p.famTelefono}
-                      <br />
-                      {p.famEmail}
+                      {p.famEmail && (
+                        <>
+                          <br />
+                          {p.famEmail}
+                        </>
+                      )}
                     </dd>
                     <dt>Dirección</dt>
                     <dd>{p.famDireccion}</dd>
@@ -244,6 +323,13 @@ export default function DetallePqrsfModal({ pqrsf: inicial, user, onClose, onRes
                     <dt>Destino</dt>
                     <dd>{destinoRespuesta || '—'}</dd>
                   </dl>
+                  {(p.firma || p.firmaDocumento) && (
+                    <>
+                      <h4 style={{ marginTop: 18 }}>Firma</h4>
+                      {p.firma && <img src={p.firma} alt="Firma del usuario" className="firma-imagen" />}
+                      {p.firmaDocumento && <div className="tail-cell-muted">C.C. {p.firmaDocumento}</div>}
+                    </>
+                  )}
                 </div>
               </div>
             </>
@@ -253,20 +339,32 @@ export default function DetallePqrsfModal({ pqrsf: inicial, user, onClose, onRes
             (!p.adjuntos?.length ? (
               <div className="tail-chart-empty">Esta solicitud no tiene archivos adjuntos.</div>
             ) : (
-              <div className="tail-attachments-grid">
-                {p.adjuntos.map((a) => (
-                  <button key={a.id} type="button" className="tail-attachment-card" onClick={() => setAdjunto(a)}>
-                    <span className="tail-attachment-icon">
-                      <Icon name="paperclip" size={20} />
-                    </span>
-                    <span className="tail-attachment-name" title={a.nombreOriginal}>
-                      {a.nombreOriginal}
-                    </span>
-                    <span className="tail-cell-sub">{formatearBytes(a.tamanoBytes)} · Ver preliminar</span>
-                  </button>
-                ))}
-              </div>
+              [
+                ['Recibidos con la solicitud', p.adjuntos.filter((a) => !a.enRespuesta)],
+                ['Enviados en la respuesta', p.adjuntos.filter((a) => a.enRespuesta)]
+              ]
+                .filter(([, lista]) => lista.length)
+                .map(([titulo, lista]) => (
+                  <React.Fragment key={titulo}>
+                    <h4 className="tail-adjuntos-titulo">{titulo}</h4>
+                    <div className="tail-attachments-grid">
+                      {lista.map((a) => (
+                        <button key={a.id} type="button" className="tail-attachment-card" onClick={() => setAdjunto(a)}>
+                          <span className="tail-attachment-icon">
+                            <Icon name="paperclip" size={20} />
+                          </span>
+                          <span className="tail-attachment-name" title={a.nombreOriginal}>
+                            {a.nombreOriginal}
+                          </span>
+                          <span className="tail-cell-sub">{formatearBytes(a.tamanoBytes)} · Ver preliminar</span>
+                        </button>
+                      ))}
+                    </div>
+                  </React.Fragment>
+                ))
             ))}
+
+          {tab === 'solucion' && <SolucionTab modulo="pqrsf" id={p.id} version={p.estado} onVerArchivo={setAdjunto} />}
 
           {tab === 'traza' &&
             (!p.trazas?.length ? (
@@ -294,7 +392,26 @@ export default function DetallePqrsfModal({ pqrsf: inicial, user, onClose, onRes
         </div>
       </Modal>
 
-      {adjunto && <FilePreviewModal adjunto={adjunto} onClose={() => setAdjunto(null)} />}
+      {completando && (
+        <CompletarDatosModal
+          valores={p}
+          subtitulo={p.consecutivo}
+          onClose={() => setCompletando(false)}
+          onGuardar={async (datos) => {
+            const act = await api.completarDatosPqrsf(p.id, datos);
+            setP(act);
+            setCompletando(false);
+            onActualizada?.(act);
+          }}
+        />
+      )}
+      {adjunto && (
+        <FilePreviewModal
+          adjunto={adjunto}
+          descargable={puedeEn(user, 'DESCARGAR_ADJUNTOS_PQRSF', p.sede)}
+          onClose={() => setAdjunto(null)}
+        />
+      )}
     </>
   );
 }

@@ -14,7 +14,9 @@ export default function TratamientoDatosModal({
   soloLectura = false,
   secciones = SECCIONES_POLITICA,
   textoAceptacion = TEXTO_ACEPTACION,
-  subtitulo = 'Lea la política antes de diligenciar el formulario.'
+  subtitulo = 'Lea la política antes de diligenciar el formulario.',
+  textoRechazar = 'No acepto',
+  textoAceptar = 'Acepto y continuar'
 }) {
   const [marcado, setMarcado] = useState(aceptado);
   const tarjeta = useRef(null);
@@ -66,7 +68,7 @@ export default function TratamientoDatosModal({
               </label>
               <div className="datos-acciones">
                 <button type="button" className="btn-admin-header" onClick={onRechazar}>
-                  No acepto
+                  {textoRechazar}
                 </button>
                 <button
                   type="button"
@@ -75,7 +77,7 @@ export default function TratamientoDatosModal({
                   onClick={onAceptar}
                   title={marcado ? undefined : 'Marque la casilla para continuar'}
                 >
-                  Acepto y continuar
+                  {textoAceptar}
                 </button>
               </div>
             </>

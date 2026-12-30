@@ -1,9 +1,10 @@
 import React, { useEffect } from 'react';
-import { imprimirComprobanteReintegro } from '../../utils/imprimir';
+import BotonVistaPrevia from '../common/BotonVistaPrevia';
+import { pdfComprobanteReintegro } from '../../utils/documentos';
 import useBloquearScroll from '../../hooks/useBloquearScroll';
 
 /** Confirmación de radicación del reintegro (mismo diseño que la confirmación de PQRSF). */
-export default function ReintegroExitosoModal({ radicacion: r, onNueva }) {
+export default function ReintegroExitosoModal({ radicacion: r, onNueva, texto }) {
   useBloquearScroll();
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onNueva();
@@ -24,8 +25,12 @@ export default function ReintegroExitosoModal({ radicacion: r, onNueva }) {
           ¡Solicitud de reintegro radicada!
         </h2>
         <p className="success-text">
-          Recibimos su solicitud y sus documentos. Una vez validados, se procederá con el trámite correspondiente. Enviamos la confirmación
-          a <strong>{r.pagadorCorreo}</strong>.
+          {texto || (
+            <>
+              Recibimos su solicitud y sus documentos. Una vez validados, se procederá con el trámite correspondiente. Enviamos la
+              confirmación a <strong>{r.pagadorCorreo}</strong>.
+            </>
+          )}
         </p>
 
         <div className="consecutive-banner">
@@ -35,14 +40,14 @@ export default function ReintegroExitosoModal({ radicacion: r, onNueva }) {
         </div>
 
         <div className="success-actions">
-          <button
-            type="button"
+          <BotonVistaPrevia
+            tipo="pdf"
             className="btn-admin-header"
-            onClick={() => imprimirComprobanteReintegro(r)}
-            title="Abre el comprobante para imprimir o guardar como PDF"
+            generar={() => pdfComprobanteReintegro(r)}
+            title="Comprobante de su solicitud"
           >
-            Imprimir / Guardar PDF
-          </button>
+            Ver PDF
+          </BotonVistaPrevia>
           <button type="button" className="btn-submit btn-inline" onClick={onNueva}>
             Radicar nueva solicitud
           </button>

@@ -2,8 +2,8 @@ import React from 'react';
 import { sedesDelUsuario } from '../../../utils/permisos';
 
 /** Filtro de sede de las bandejas: solo ofrece las sedes que el usuario ve, más «Sin sede». */
-export function FiltroSede({ user, sedes, value, onChange, conSinSede = true }) {
-  const opciones = sedesDelUsuario(user, sedes);
+export function FiltroSede({ user, permiso, sedes, value, onChange, conSinSede = true }) {
+  const opciones = sedesDelUsuario(user, sedes, permiso);
   return (
     <select value={value} onChange={(e) => onChange(e.target.value)} className="tail-select-control">
       <option value="todos">{opciones.length > 1 || conSinSede ? 'Todas mis sedes' : 'Mi sede'}</option>
@@ -21,8 +21,18 @@ export function FiltroSede({ user, sedes, value, onChange, conSinSede = true }) 
  * Sede de una solicitud en la tabla o en el detalle. Las que llegan sin sede se pueden asignar;
  * solo se puede mover a una sede que el usuario ve.
  */
-export function SelectorSede({ user, sedes, value, onChange, disabled, title, className = 'tail-select-control tail-select-sm', ariaLabel }) {
-  const opciones = sedesDelUsuario(user, sedes);
+export function SelectorSede({
+  user,
+  permiso,
+  sedes,
+  value,
+  onChange,
+  disabled,
+  title,
+  className = 'tail-select-control tail-select-sm',
+  ariaLabel
+}) {
+  const opciones = sedesDelUsuario(user, sedes, permiso);
   const actual = value || '';
   return (
     <select
@@ -30,7 +40,7 @@ export function SelectorSede({ user, sedes, value, onChange, disabled, title, cl
       onChange={(e) => onChange(e.target.value)}
       className={`${className} ${actual ? '' : 'tail-sede-libre'}`}
       disabled={disabled}
-      title={title || (actual ? undefined : 'Sin sede: asígnela a una sede')}
+      title={title || actual || 'Sin sede: asígnela a una sede'}
       aria-label={ariaLabel}
     >
       <option value="">Sin sede</option>

@@ -31,7 +31,8 @@ export default function RecuperarConfirmarForm({ correo, onRestablecido, onVolve
   return (
     <form onSubmit={restablecer}>
       <div className="login-notice">
-        Enviamos un código de 6 dígitos a <b>{correo}</b>. Revisa tu correo e ingrésalo a continuación.
+        Si <b>{correo}</b> es el correo de una cuenta activa, te enviamos un código de 6 dígitos. Revisa también spam. Si no llega, verifica
+        que el correo sea el de tu usuario o pide ayuda al administrador.
       </div>
 
       <div className="login-field">
@@ -72,7 +73,7 @@ export default function RecuperarConfirmarForm({ correo, onRestablecido, onVolve
         />
       </div>
 
-      <button type="submit" className="login-btn" disabled={cargando}>
+      <button type="submit" className="login-btn" aria-busy={cargando} disabled={cargando}>
         {cargando ? 'Actualizando…' : 'Restablecer contraseña'}
       </button>
 

@@ -13,16 +13,55 @@ export const PAISES = [
   { codigo: '+54', iso: 'ar', nombre: 'Argentina' }
 ];
 
+/** Tipos de documento de la encuesta de satisfacción. */
 export const TIPOS_DOCUMENTO = ['Cedula Ciudadanía', 'Tarjeta de Identidad', 'Cédula de Extranjería', 'Pasaporte', 'Registro Civil'];
+
+/** Tipos de documento de la PQRSF: los del formato PSIAU-FO-05, en su mismo orden. */
+export const TIPOS_DOCUMENTO_PQRSF = [
+  'Cedula Ciudadanía',
+  'Tarjeta de Identidad',
+  'Registro Civil',
+  'Cédula de Extranjería',
+  'Pasaporte',
+  'Número único de identificación personal',
+  'Adulto sin identificación',
+  'Menor sin identificación',
+  'Carnet diplomático',
+  'Certificado nacido vivo',
+  'Salvoconducto',
+  'Permiso especial de permanencia',
+  'Permiso por protección personal'
+];
+
+/** Con estos tipos la persona no tiene número de documento. */
+export const sinNumeroDocumento = (tipo = '') => tipo.includes('sin identificación');
 
 export const REGIMENES = ['Régimen Contributivo', 'Régimen Subsidiado', 'Especial', 'Particular'];
 
-export const POBLACIONES = ['Adulto Mayor', 'Primera Infancia', 'Infancia', 'Adolescencia', 'Juventud', 'Adulto'];
+/** Tipos de población del formato PSIAU-FO-05, en su mismo orden. Las PQRSF anteriores conservan el valor que tenían. */
+export const POBLACIONES = [
+  'Adulto Mayor',
+  'Desmovilizado',
+  'LGBTIQ+',
+  'Usuario con debilidad manifiesta',
+  'Afrodescendientes',
+  'Indígenas',
+  'Mujer gestante',
+  'Niños(as)',
+  'Veterano de la fuerza pública',
+  'Movilidad reducida',
+  'Lactantes',
+  'Desplazados',
+  'Adolescentes',
+  'Víctimas',
+  'Etnia',
+  'Ninguno'
+];
 
 /** Opciones A, B, C de medio de respuesta. */
 export const CANALES_RESPUESTA = [
   { valor: 'A', titulo: 'Opción A: Domicilio', sub: 'Notificación física en residencia' },
-  { valor: 'B', titulo: 'Opción B: Telefónica', sub: 'Llamada a celular o fijo' },
+  { valor: 'B', titulo: 'Opción B: Personalmente', sub: 'Teléfono y celular de contacto' },
   { valor: 'C', titulo: 'Opción C: Correo Electrónico', sub: 'Notificación digital directa' }
 ];
 
@@ -36,18 +75,17 @@ export const crearFormularioInicial = () => ({
   famSegundoApellido: '',
   famPrimerNombre: '',
   famSegundoNombre: '',
-  famTipoDocumento: TIPOS_DOCUMENTO[0],
+  famTipoDocumento: TIPOS_DOCUMENTO_PQRSF[0],
   famNumeroDocumento: '',
   famPaisTel: '+57',
   famTelefono: '',
-  famEmail: '',
   famDireccion: '',
   // Paciente
   pacPrimerApellido: '',
   pacSegundoApellido: '',
   pacPrimerNombre: '',
   pacSegundoNombre: '',
-  pacTipoDocumento: TIPOS_DOCUMENTO[0],
+  pacTipoDocumento: TIPOS_DOCUMENTO_PQRSF[0],
   pacNumeroDocumento: '',
   pacPaisTel: '+57',
   pacTelefono: '',
@@ -55,7 +93,7 @@ export const crearFormularioInicial = () => ({
   pacDireccion: '',
   pacRegimen: REGIMENES[0],
   pacEntidad: '',
-  pacPoblacion: POBLACIONES[0],
+  pacPoblacion: '', // sin valor por defecto: hay que elegirla
   // Sede de la IPS (opcional: vacío = «Sin sede», la asigna el SIAU)
   sede: '',
   // Solicitud
@@ -69,5 +107,9 @@ export const crearFormularioInicial = () => ({
   respPaisCel: '+57',
   respCelular: '',
   respTelefono: '',
-  respCorreo: ''
+  respCorreo: '',
+  observaciones: '',
+  // Firma (imagen PNG) y C.C. de quien firma
+  firma: '',
+  firmaDocumento: ''
 });

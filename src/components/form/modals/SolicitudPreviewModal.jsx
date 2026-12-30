@@ -26,7 +26,7 @@ export default function SolicitudPreviewModal({ datos: d, archivos, enviando, on
       ? nombre(d.respDireccion, d.respBarrio && `· ${d.respBarrio}`, d.respMunicipio && `· ${d.respMunicipio}`)
       : d.medioRespuesta === 'B'
         ? nombre(d.respPaisCel, d.respCelular, d.respTelefono && `/ ${d.respTelefono}`)
-        : d.respCorreo || d.famEmail;
+        : d.respCorreo || d.pacEmail;
 
   return (
     <div className="sp-overlay" role="dialog" aria-modal="true" aria-labelledby="sp-titulo">
@@ -55,13 +55,19 @@ export default function SolicitudPreviewModal({ datos: d, archivos, enviando, on
             <div className="sp-texto">{d.descripcionPeticion || <em>Sin descripción</em>}</div>
           </section>
 
+          {d.observaciones?.trim() && (
+            <section>
+              <h3>Observaciones</h3>
+              <div className="sp-texto">{d.observaciones}</div>
+            </section>
+          )}
+
           <div className="sp-grid">
             <section>
               <h3>Remitente / familiar</h3>
               <dl>
                 <Dato label="Nombre">{nombre(d.famPrimerNombre, d.famSegundoNombre, d.famPrimerApellido, d.famSegundoApellido)}</Dato>
                 <Dato label="Documento">{nombre(d.famTipoDocumento, d.famNumeroDocumento)}</Dato>
-                <Dato label="Correo">{d.famEmail}</Dato>
                 <Dato label="Teléfono">{nombre(d.famPaisTel, d.famTelefono)}</Dato>
                 <Dato label="Dirección">{d.famDireccion}</Dato>
               </dl>
@@ -76,6 +82,8 @@ export default function SolicitudPreviewModal({ datos: d, archivos, enviando, on
                 <Dato label="EPS · régimen">{nombre(d.pacEntidad, d.pacRegimen && `· ${d.pacRegimen}`)}</Dato>
                 <Dato label="Población">{d.pacPoblacion}</Dato>
                 <Dato label="Sede">{d.sede || 'Sin indicar'}</Dato>
+                {/* Solo en la radicación manual */}
+                {d.area && <Dato label="Área">{d.area}</Dato>}
               </dl>
             </section>
           </div>
@@ -106,9 +114,16 @@ export default function SolicitudPreviewModal({ datos: d, archivos, enviando, on
             </section>
           </div>
 
+          {(d.firma || d.firmaDocumento) && (
+            <section>
+              <h3>Firma</h3>
+              {d.firma && <img src={d.firma} alt="Firma" className="firma-imagen" />}
+              {d.firmaDocumento && <p className="sp-muted">C.C. {d.firmaDocumento}</p>}
+            </section>
+          )}
+
           <p className="sp-aviso">
-            Al confirmar, recibirá un <b>correo de verificación</b> con su número de radicado en {d.famEmail}
-            {d.pacEmail && d.pacEmail !== d.famEmail ? <> y en {d.pacEmail}</> : null}.
+            Al confirmar, recibirá un <b>correo de verificación</b> con su número de radicado en {d.pacEmail}.
           </p>
         </div>
 

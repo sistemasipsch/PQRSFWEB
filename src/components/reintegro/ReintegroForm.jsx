@@ -17,6 +17,7 @@ import {
   REQUISITOS_REINTEGRO,
   SECCIONES_DATOS_REINTEGRO,
   TEXTO_ACEPTACION_DATOS_REINTEGRO,
+  TEXTO_CONFIRMACION_DATOS_REINTEGRO,
   TIPOS_CUENTA,
   TIPOS_DOCUMENTO_REINTEGRO,
   crearReintegroInicial,
@@ -24,6 +25,7 @@ import {
   hayTerceroReintegro,
   validarPersonaReintegro
 } from '../../constants/reintegro';
+import AutorizacionCiudadano from '../admin/radicacion/AutorizacionCiudadano';
 import { hoyISO } from '../../constants/formulario';
 import { formatearBytes } from '../../utils/format';
 import { soloDigitos, validarEmail } from '../../utils/validacion';
@@ -95,8 +97,11 @@ function SeccionHeader({ titulo, subtitulo, children }) {
 /**
  * Formulario público de Solicitud de reintegro.
  * Mismo flujo y estilos que el formulario PQRSF: autorización de datos → diligenciar → vista previa → radicar → confirmación.
+ *
+ * `manual`: lo usa un funcionario en /gestion → Radicación manual. La sede y los mensajes de error se manejan arriba,
+ * en esa vista, y no aparecen la presentación, el modal informativo ni «No soy un robot».
  */
-export default function ReintegroForm() {
+export default function ReintegroForm({ manual = null }) {
   const [datos, setDatos] = useState(crearReintegroInicial);
   const docs = useDocumentos();
   const [error, setError] = useState('');
@@ -106,10 +111,12 @@ export default function ReintegroForm() {
   const [lightbox, setLightbox] = useState(null);
   const [radicacion, setRadicacion] = useState(null);
   const [aceptoDatos, setAceptoDatos] = useState(false);
-  const [modalDatos, setModalDatos] = useState('aceptar'); // 'aceptar' | 'ver' | null
+  const [modalDatos, setModalDatos] = useState(manual ? null : 'aceptar'); // 'aceptar' | 'ver' | null
   // Modal informativo configurado en /gestion → Modales: se muestra antes de la autorización de datos
-  const anuncio = useModalFormulario('REINTEGROS');
+  const anuncio = useModalFormulario(manual ? null : 'REINTEGROS', datos.sede);
   const [noSoyRobot, setNoSoyRobot] = useState(false);
+  // Radicación manual: la sección del tercero solo se abre si el pago va a un tercero
+  const [conTercero, setConTercero] = useState(!manual);
 
   const setCampo = useCallback((nombre, valor) => {
     setDatos((d) => ({ ...d, [nombre]: valor }));
@@ -119,7 +126,16 @@ export default function ReintegroForm() {
   const onDocumento = (e) => setCampo(e.target.name, soloDocumento(e.target.value));
   const onDigitos = (max) => (e) => setCampo(e.target.name, soloDigitos(e.target.value).slice(0, max));
 
+  const marcarTercero = (si) => {
+    setConTercero(si);
+    if (si) return;
+    // Al desmarcar no pueden quedar datos ocultos del tercero
+    const vacios = Object.entries(crearReintegroInicial()).filter(([k]) => k.startsWith('tercero'));
+    setDatos((d) => ({ ...d, ...Object.fromEntries(vacios) }));
+  };
+
   const mostrarError = (mensaje) => {
+    if (manual) return manual.onError(mensaje);
     setError(mensaje);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -127,6 +143,7 @@ export default function ReintegroForm() {
   /** Mensaje de la primera regla incumplida, o null. */
   const validar = () => {
     const d = datos;
+    if (manual && !manual.sede) return 'Seleccione la sede de la solicitud.';
     if (!d.fechaRecepcion) return 'Indique la fecha de recepción.';
     const pagador = validarPersonaReintegro(d, 'pagador', 'de quien realizó el pago', true);
     if (pagador) return pagador;
@@ -138,12 +155,14 @@ export default function ReintegroForm() {
     if (!d.motivo.trim()) return 'Describa el motivo de la solicitud de reintegro.';
     if (hayTerceroReintegro(d)) {
       const tercero = validarPersonaReintegro(d, 'tercero', 'del tercero', true);
-      if (tercero) return `${tercero} (o deje la sección 3 en blanco)`;
-      if (!RE_DOCUMENTO.test(d.terceroNumeroDocumento)) return 'Para el pago a un tercero, indique un número de identificación válido (solo números, entre 3 y 15 dígitos).';
+      if (tercero) return `${tercero} (o ${manual ? 'desmarque el pago a un tercero' : 'deje la sección 3 en blanco'})`;
+      if (!RE_DOCUMENTO.test(d.terceroNumeroDocumento))
+        return 'Para el pago a un tercero, indique un número de identificación válido (solo números, entre 3 y 15 dígitos).';
     }
     const titular = validarPersonaReintegro(d, 'titular', 'del titular de la cuenta', false);
     if (titular) return titular;
-    if (!RE_DOCUMENTO.test(d.titularNumeroDocumento)) return 'El número de identificación del titular de la cuenta solo puede contener números, sin puntos ni letras (entre 3 y 15 dígitos).';
+    if (!RE_DOCUMENTO.test(d.titularNumeroDocumento))
+      return 'El número de identificación del titular de la cuenta solo puede contener números, sin puntos ni letras (entre 3 y 15 dígitos).';
     if (!d.banco.trim()) return 'Ingrese el nombre de la entidad bancaria.';
     if (!TIPOS_CUENTA.includes(d.tipoCuenta)) return 'Seleccione el tipo de cuenta (Ahorros o Corriente).';
     if (!/^[0-9]{4,30}$/.test(d.numeroCuenta)) return 'Ingrese un número de cuenta válido (solo números).';
@@ -153,7 +172,7 @@ export default function ReintegroForm() {
       return `Adjunte el documento: ${faltante.label}.`;
     }
     if (!d.aceptaTerminos) return 'Debe aceptar la declaración y los términos para enviar la solicitud.';
-    if (!noSoyRobot) return 'Marque la casilla «No soy un robot» para enviar la solicitud.';
+    if (!manual && !noSoyRobot) return 'Marque la casilla «No soy un robot» para enviar la solicitud.';
     return null;
   };
 
@@ -163,6 +182,7 @@ export default function ReintegroForm() {
     const problema = validar();
     if (problema) return mostrarError(problema);
     setError('');
+    manual?.onError('');
     setPreviewAbierto(true);
   };
 
@@ -176,14 +196,18 @@ export default function ReintegroForm() {
       if (envio.pagadorTelefono) envio.pagadorTelefono = `${pagadorPaisTel || '+57'} ${envio.pagadorTelefono}`;
       Object.entries(envio).forEach(([k, v]) => payload.append(k, typeof v === 'boolean' ? String(v) : (v || '').trim()));
       payload.append('aceptaTratamientoDatos', 'true');
-      payload.append('noSoyRobot', String(noSoyRobot));
+      if (manual) {
+        payload.set('sede', manual.sede);
+        if (manual.serie) payload.set('serie', manual.serie);
+      } else payload.append('noSoyRobot', String(noSoyRobot));
       DOCUMENTOS_REINTEGRO.forEach((doc) => {
         const item = docs.items[doc.campo];
         if (item) payload.append(doc.campo, item.file);
       });
-      const respuesta = await api.radicarReintegro(payload);
+      const respuesta = await (manual ? api.radicarReintegroManual(payload) : api.radicarReintegro(payload));
       setPreviewAbierto(false);
       setRadicacion(respuesta);
+      manual?.onRadicada(respuesta);
     } catch (err) {
       setPreviewAbierto(false);
       mostrarError(err.message || 'Ocurrió un error al procesar la solicitud.');
@@ -205,31 +229,36 @@ export default function ReintegroForm() {
 
   const accept = DOCUMENTO_REINTEGRO.extensiones.join(',');
 
+  const Marco = manual ? 'div' : 'main';
   return (
-    <main className="main-wrapper">
-      <div className="form-container">
-        <section className="intro-section">
-          <h1 className="main-title">Solicitud de reintegro</h1>
-          <div className="intro-content">
-            <p>
-              Apreciado usuario: Para dar trámite a esta solicitud, lo invitamos a radicar su requerimiento en el formulario de solicitud de
-              reintegro dispuesto en la página web de la IPS, a través de la opción:{' '}
-              <span className="brand-text">Atención al usuario / Solicitud de reintegros</span>.
-            </p>
-            <p>Para ello, es necesario adjuntar los siguientes documentos:</p>
-            <ul className="reintegro-requisitos">
-              {REQUISITOS_REINTEGRO.map((r) => (
-                <li key={r}>{r}</li>
-              ))}
-            </ul>
-            <p>Una vez recibidos los documentos conforme a lo solicitado, se procederá con el trámite correspondiente.</p>
-          </div>
-          <div className="star-divider">
-            <span className="star-icon">★</span>
-          </div>
-        </section>
+    <Marco className={manual ? undefined : 'main-wrapper'}>
+      <div className={manual ? undefined : 'form-container'}>
+        {!manual && (
+          <section className="intro-section">
+            <h1 className="main-title">Solicitud de reintegro</h1>
+            <div className="intro-content">
+              <p>
+                Apreciado usuario: Para dar trámite a esta solicitud, lo invitamos a radicar su requerimiento en el formulario de solicitud
+                de reintegro dispuesto en la página web de la IPS, a través de la opción:{' '}
+                <span className="brand-text">Atención al usuario / Solicitud de reintegros</span>.
+              </p>
+              <p>Para ello, es necesario adjuntar los siguientes documentos:</p>
+              <ul className="reintegro-requisitos">
+                {REQUISITOS_REINTEGRO.map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
+              <p>Una vez recibidos los documentos conforme a lo solicitado, se procederá con el trámite correspondiente.</p>
+            </div>
+            <div className="star-divider">
+              <span className="star-icon">★</span>
+            </div>
+          </section>
+        )}
 
-        {aceptoDatos ? (
+        {manual ? (
+          <AutorizacionCiudadano autorizado={aceptoDatos} onAbrir={setModalDatos} />
+        ) : aceptoDatos ? (
           <div className="datos-estado ok">
             <span>✓ Usted autorizó el tratamiento de sus datos personales.</span>
             <button type="button" className="datos-link" onClick={() => setModalDatos('ver')}>
@@ -331,16 +360,18 @@ export default function ReintegroForm() {
             </section>
 
             {/* 2. Información de la transacción */}
-            <section className="form-card-block">
+            <section className="form-card-block seccion-transaccion">
               <SeccionHeader titulo="2. Información de la transacción" />
               <fieldset className="form-fieldset">
                 <div className="form-row grid-2">
                   <TextField name="servicioAdquirido" label="Servicio adquirido" datos={datos} onChange={onChange} maxLength={200} />
                   <TextField name="numeroFactura" label="Número de factura" datos={datos} onChange={onChange} maxLength={60} />
                 </div>
-                <div className="form-row grid-2">
-                  <CampoSede datos={datos} onChange={onChange} label="Sede donde realizó el pago" />
-                </div>
+                {!manual && (
+                  <div className="form-row grid-2">
+                    <CampoSede datos={datos} onChange={onChange} label="Sede donde realizó el pago" />
+                  </div>
+                )}
                 <div className="form-row single-field-row">
                   <div className="form-group full-width">
                     <label htmlFor="motivo">
@@ -362,36 +393,47 @@ export default function ReintegroForm() {
 
             {/* 3. Autorización de pagos a terceros */}
             <section className="form-card-block">
-              <SeccionHeader titulo="3. Autorización de pagos a terceros" />
-              <div className="form-tip-box reintegro-tip">
-                <p>Si el pago debe hacerse a un tercero diligencie la siguiente información. En caso contrario, déjelo en blanco.</p>
-              </div>
-              <fieldset className="form-fieldset">
-                <PersonaReintegroFields
-                  prefijo="tercero"
-                  de="(Tercero)"
-                  datos={datos}
-                  setCampo={setCampo}
-                  requerido={false}
-                  conRepresentante
-                />
-                <div className="form-row grid-2">
-                  <SelectField
-                    name="terceroTipoDocumento"
-                    label="Tipo de identificación (Tercero)"
-                    opciones={TIPOS_DOCUMENTO_REINTEGRO}
-                    datos={datos}
-                    onChange={onChange}
-                  />
-                  <TextField
-                    name="terceroNumeroDocumento"
-                    label="Número de identificación (Tercero)"
-                    datos={datos}
-                    onChange={onDocumento}
-                    inputMode="numeric"
-                  />
+              <SeccionHeader titulo="3. Autorización de pagos a terceros">
+                {manual && (
+                  <label className={`datos-check tercero-check ${conTercero ? 'on' : ''}`}>
+                    <input type="checkbox" checked={conTercero} onChange={(e) => marcarTercero(e.target.checked)} />
+                    <span>El pago se hace a un tercero</span>
+                  </label>
+                )}
+              </SeccionHeader>
+              {!manual && (
+                <div className="form-tip-box reintegro-tip">
+                  <p>Si el pago debe hacerse a un tercero diligencie la siguiente información. En caso contrario, déjelo en blanco.</p>
                 </div>
-              </fieldset>
+              )}
+              {conTercero && (
+                <fieldset className="form-fieldset">
+                  <PersonaReintegroFields
+                    prefijo="tercero"
+                    de="(Tercero)"
+                    datos={datos}
+                    setCampo={setCampo}
+                    requerido={false}
+                    conRepresentante
+                  />
+                  <div className="form-row grid-2">
+                    <SelectField
+                      name="terceroTipoDocumento"
+                      label="Tipo de identificación (Tercero)"
+                      opciones={TIPOS_DOCUMENTO_REINTEGRO}
+                      datos={datos}
+                      onChange={onChange}
+                    />
+                    <TextField
+                      name="terceroNumeroDocumento"
+                      label="Número de identificación (Tercero)"
+                      datos={datos}
+                      onChange={onDocumento}
+                      inputMode="numeric"
+                    />
+                  </div>
+                </fieldset>
+              )}
             </section>
 
             {/* 4. Forma de pago */}
@@ -485,24 +527,30 @@ export default function ReintegroForm() {
               </div>
               <label className={`datos-check terminos-check ${datos.aceptaTerminos ? 'on' : ''}`}>
                 <input type="checkbox" checked={datos.aceptaTerminos} onChange={(e) => setCampo('aceptaTerminos', e.target.checked)} />
-                <span>He leído y acepto la declaración y los términos anteriores.</span>
-              </label>
-
-              <label className={`robot-check ${noSoyRobot ? 'on' : ''}`}>
-                <input type="checkbox" checked={noSoyRobot} onChange={(e) => setNoSoyRobot(e.target.checked)} />
                 <span>
-                  No soy un robot <span className="required">*</span>
+                  {manual
+                    ? 'Confirmo que el usuario conoce y acepta la declaración y los términos anteriores.'
+                    : 'He leído y acepto la declaración y los términos anteriores.'}
                 </span>
               </label>
+
+              {!manual && (
+                <label className={`robot-check ${noSoyRobot ? 'on' : ''}`}>
+                  <input type="checkbox" checked={noSoyRobot} onChange={(e) => setNoSoyRobot(e.target.checked)} />
+                  <span>
+                    No soy un robot <span className="required">*</span>
+                  </span>
+                </label>
+              )}
 
               <div className="submit-action-row">
                 <button
                   type="submit"
                   className="btn-submit"
-                  disabled={enviando || !noSoyRobot}
-                  title={noSoyRobot ? undefined : 'Marque la casilla «No soy un robot» para enviar'}
+                  disabled={enviando || (!manual && !noSoyRobot)}
+                  title={manual || noSoyRobot ? undefined : 'Marque la casilla «No soy un robot» para enviar'}
                 >
-                  Enviar solicitud
+                  {manual ? 'Radicar solicitud' : 'Enviar solicitud'}
                 </button>
               </div>
             </section>
@@ -519,8 +567,13 @@ export default function ReintegroForm() {
           aceptado={aceptoDatos}
           soloLectura={modalDatos === 'ver'}
           secciones={SECCIONES_DATOS_REINTEGRO}
-          textoAceptacion={TEXTO_ACEPTACION_DATOS_REINTEGRO}
-          subtitulo="Lea esta información antes de diligenciar la solicitud de reintegro."
+          textoAceptacion={manual ? TEXTO_CONFIRMACION_DATOS_REINTEGRO : TEXTO_ACEPTACION_DATOS_REINTEGRO}
+          subtitulo={
+            manual
+              ? 'Infórmela al usuario antes de registrar su solicitud.'
+              : 'Lea esta información antes de diligenciar la solicitud de reintegro.'
+          }
+          {...(manual && { textoRechazar: 'Cancelar', textoAceptar: 'Confirmar y continuar' })}
           onAceptar={() => {
             setAceptoDatos(true);
             setModalDatos(null);
@@ -537,7 +590,7 @@ export default function ReintegroForm() {
 
       {previewAbierto && (
         <ReintegroPreviewModal
-          datos={datos}
+          datos={manual ? { ...datos, sede: manual.sede } : datos}
           documentos={docs.items}
           enviando={enviando}
           onEditar={() => setPreviewAbierto(false)}
@@ -545,7 +598,17 @@ export default function ReintegroForm() {
         />
       )}
 
-      {radicacion && <ReintegroExitosoModal radicacion={radicacion} onNueva={nuevaSolicitud} />}
-    </main>
+      {radicacion && (
+        <ReintegroExitosoModal
+          radicacion={radicacion}
+          onNueva={manual ? manual.onNueva : nuevaSolicitud}
+          texto={
+            manual
+              ? `Sede: ${radicacion.sede}. Radicada por ${radicacion.radicadoPorNombre}. La confirmación se envía a ${radicacion.pagadorCorreo}.`
+              : undefined
+          }
+        />
+      )}
+    </Marco>
   );
 }

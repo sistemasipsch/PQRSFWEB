@@ -161,7 +161,11 @@ export const POSITIVAS = {
   atencionAsistencial2: ['muy bueno', 'bueno'],
   canales: ['muy bueno', 'bueno'],
   experienciaGlobal: ['muy buena', 'buena'],
-  recomendaria: ['definitivamente si', 'probablemente si']
+  recomendaria: ['definitivamente si', 'probablemente si'],
+  // Encuesta de satisfacción de servicios
+  atencion: ['muy buena', 'buena'],
+  oportunidad: ['muy buena', 'buena'],
+  canalesServicio: ['muy buena', 'buena']
 };
 
 /** Protección de datos personales (ventana de autorización, igual que en los demás formularios). */
@@ -191,6 +195,11 @@ export const TEXTO_ACEPTACION_DATOS_ENCUESTA =
   'He leído y acepto el tratamiento de mis datos personales para fines de medición de la satisfacción y mejora del servicio, ' +
   'conforme a la Ley 1581 de 2012.';
 
+/** Radicación manual: el funcionario deja constancia de la autorización del paciente. */
+export const TEXTO_CONFIRMACION_DATOS_ENCUESTA =
+  'Confirmo que informé esta política al paciente y que autorizó el tratamiento de sus datos personales para fines de medición ' +
+  'de la satisfacción y mejora del servicio, conforme a la Ley 1581 de 2012.';
+
 export const crearEncuestaInicial = () => ({
   pacientePrimerApellido: '',
   pacienteSegundoApellido: '',
@@ -213,3 +222,48 @@ export const crearEncuestaInicial = () => ({
   servicioMejorar: '',
   expectativas: ''
 });
+
+const OPCIONES_SERVICIO = ['muy buena', 'buena', 'por mejorar'];
+
+/** Preguntas de la encuesta de satisfacción de servicios (la del QR de las tarjetas), que es otra encuesta. */
+export const PREGUNTAS_SERVICIOS = [
+  {
+    campo: 'atencion',
+    corta: 'Atención',
+    texto: '¿Cómo califica la atención recibida por parte del personal asistencial?',
+    opciones: OPCIONES_SERVICIO
+  },
+  {
+    campo: 'oportunidad',
+    corta: 'Oportunidad',
+    texto: '¿Cómo califica la oportunidad en la atención recibida? (tiempos y continuidad del servicio)',
+    opciones: OPCIONES_SERVICIO
+  },
+  {
+    campo: 'canalesServicio',
+    corta: 'Canales',
+    texto: '¿Cómo califica los canales que tiene Clinical House para acceder a los servicios?',
+    opciones: OPCIONES_SERVICIO
+  },
+  {
+    campo: 'experienciaGlobal',
+    corta: 'Experiencia global',
+    texto: '¿Cómo califica su experiencia global respecto a los servicios de salud que ha recibido?',
+    opciones: OPCIONES_EXPERIENCIA
+  },
+  {
+    campo: 'recomendaria',
+    corta: 'Recomendaría',
+    texto: '¿Recomendaría los servicios de Clinical House a sus familiares y amigos?',
+    opciones: OPCIONES_RECOMENDARIA
+  }
+];
+
+/** Nombres cortos de las preguntas (en el orden del formato), para que quepan en el encabezado del PDF y del resumen. */
+export const PREGUNTA_CORTA = {
+  atencionAsistencial: 'Atención asistencial',
+  atencionAsistencial2: 'Atención asistencial (2)',
+  canales: 'Canales de acceso',
+  experienciaGlobal: 'Experiencia global',
+  recomendaria: 'Recomendaría'
+};

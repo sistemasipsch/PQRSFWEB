@@ -1,19 +1,23 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Icon from '../common/Icon';
+import Paginacion from '../common/Paginacion';
+import { TAMANO_PAGINA } from '../../../constants/paginacion';
+import { traerTodo } from '../../../utils/paginas';
 import SearchBar from '../layout/SearchBar';
 import { BarraFiltros, Filtro } from '../common/Filtros';
-import { EmptyRow } from '../common/Field';
+import { EmptyRow, FilasCargando } from '../common/Field';
+import { NuevaBadge, TiempoReintegroBadge } from '../common/Badges';
+import AvisoPendientes from '../common/AvisoPendientes';
 import { api } from '../../../services/api';
-import { ESTADOS, SIN_ASIGNAR, normalizarEstado } from '../../../constants/pqrsf';
+import { ESTADOS, NUEVAS, SIN_ASIGNAR, esNueva, normalizarEstado } from '../../../constants/pqrsf';
 import useResponsables from '../../../hooks/useResponsables';
 import useDebounce from '../../../hooks/useDebounce';
 import { formatearFecha } from '../../../utils/format';
-import { puede } from '../../../utils/permisos';
-import ConfirmarModal from '../modals/ConfirmarModal';
+import { estadosPermitidos, puede, puedeEn } from '../../../utils/permisos';
+import SolucionarReintegroModal from '../modals/SolucionarReintegroModal';
+import ExportarConsolidadoModal from '../modals/ExportarConsolidadoModal';
 import { FiltroSede, SelectorSede } from '../common/Sedes';
 import useCatalogos from '../../../hooks/useCatalogos';
-
-const TAMANO_PAGINA = 15;
 
 /**
  * Bandeja de solicitudes de reintegro (formulario público /reintegros).
@@ -21,6 +25,9 @@ const TAMANO_PAGINA = 15;
  */
 export default function ReintegrosView({
   user,
+  pendientes,
+  nuevas,
+  semaforo,
   termino,
   buscador,
   onBuscando,
@@ -30,7 +37,6 @@ export default function ReintegrosView({
   recargarToken,
   onDatosCambiados
 }) {
-  const puedeGestionar = puede(user, 'GESTIONAR_REINTEGROS');
   const [filtroEstado, setFiltroEstado] = useState('todos');
   const [filtroResponsable, setFiltroResponsable] = useState('todos');
   const [filtroSede, setFiltroSede] = useState('todos');
@@ -39,7 +45,7 @@ export default function ReintegrosView({
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
   const [guardandoId, setGuardandoId] = useState(null);
-  const [confirmarSolucion, setConfirmarSolucion] = useState(null);
+  const [solucionando, setSolucionando] = useState(null);
 
   const terminoDebounced = useDebounce(termino, 300);
   const { responsables } = useResponsables();
@@ -47,19 +53,35 @@ export default function ReintegrosView({
 
   useEffect(() => setPagina(0), [terminoDebounced, filtroEstado, filtroResponsable, filtroSede]);
 
+  const pedir = useCallback(
+    (page, size) =>
+      api.listarReintegros({
+        estado: filtroEstado === NUEVAS ? 'radicado' : filtroEstado,
+        responsable: filtroResponsable,
+        sede: filtroSede,
+        termino: terminoDebounced.trim(),
+        page,
+        size
+      }),
+    [filtroEstado, filtroResponsable, filtroSede, terminoDebounced]
+  );
+
   const cargar = useCallback(async () => {
     setCargando(true);
     onBuscando?.(true);
     setError('');
     try {
-      const data = await api.listarReintegros({
-        estado: filtroEstado,
-        responsable: filtroResponsable,
-        sede: filtroSede,
-        termino: terminoDebounced.trim(),
-        page: pagina,
-        size: TAMANO_PAGINA
-      });
+      if (filtroEstado === NUEVAS) {
+        const todas = (await traerTodo(pedir)).filter(esNueva);
+        setDatos({
+          content: todas.slice(pagina * TAMANO_PAGINA, (pagina + 1) * TAMANO_PAGINA),
+          totalPages: Math.max(1, Math.ceil(todas.length / TAMANO_PAGINA)),
+          totalElements: todas.length
+        });
+        onResultados?.(todas.length);
+        return;
+      }
+      const data = await pedir(pagina, TAMANO_PAGINA);
       setDatos({ content: data?.content || [], totalPages: data?.totalPages || 1, totalElements: data?.totalElements || 0 });
       onResultados?.(data?.totalElements ?? 0);
     } catch (e) {
@@ -69,7 +91,9 @@ export default function ReintegrosView({
       setCargando(false);
       onBuscando?.(false);
     }
-  }, [filtroEstado, filtroResponsable, filtroSede, terminoDebounced, pagina, onBuscando, onResultados]);
+  }, [pedir, filtroEstado, pagina, onBuscando, onResultados]);
+
+  const [exportando, setExportando] = useState(false); // ventana del consolidado
 
   useEffect(() => {
     cargar();
@@ -79,15 +103,19 @@ export default function ReintegrosView({
 
   const solicitarCambioEstado = (item, nuevo) => {
     if (normalizarEstado(item.estado) === nuevo) return;
-    if (nuevo === 'solucionado') setConfirmarSolucion(item);
+    if (nuevo === 'solucionado') setSolucionando(item);
     else cambiarEstado(item, nuevo);
   };
 
   const cambiarEstado = async (item, nuevo) => {
     setGuardandoId(item.id);
     try {
-      reemplazarFila(await api.cambiarEstadoReintegro(item.id, nuevo, 'Cambio de estado desde la bandeja de reintegros.'));
-      onNotificar('exito', `${item.consecutivo}: estado actualizado a "${ESTADOS.find((e) => e.value === nuevo)?.label}".`);
+      const act = await api.cambiarEstadoReintegro(item.id, nuevo, 'Cambio de estado desde la bandeja de reintegros.');
+      reemplazarFila(act);
+      onNotificar(
+        'exito',
+        `${item.consecutivo}: estado actualizado a "${ESTADOS.find((e) => e.value === nuevo)?.label}".${nuevo === 'solucionado' && act.consecutivoRespuesta ? ` Consecutivo de respuesta: ${act.consecutivoRespuesta}.` : ''}`
+      );
       onDatosCambiados?.();
     } catch (e) {
       onNotificar('error', e.message);
@@ -124,6 +152,13 @@ export default function ReintegrosView({
 
   return (
     <>
+      <AvisoPendientes
+        pendientes={pendientes}
+        nuevas={nuevas}
+        semaforo={semaforo}
+        viendoNuevas={filtroEstado === NUEVAS}
+        onVerNuevas={(ver) => setFiltroEstado(ver ? NUEVAS : 'todos')}
+      />
       <div className="tail-table-card tail-filtros-card">
         <BarraFiltros
           buscador={
@@ -143,6 +178,16 @@ export default function ReintegrosView({
               <span>
                 <strong>{datos.totalElements}</strong> solicitud{datos.totalElements === 1 ? '' : 'es'}
               </span>
+              {puede(user, 'EXPORTAR_REINTEGROS') && (
+                <button
+                  type="button"
+                  className="tail-btn-secondary"
+                  onClick={() => setExportando(true)}
+                  title="Todos los reintegros de un rango de fechas, en Excel o PDF"
+                >
+                  <Icon name="download" size={16} /> Exportar consolidado
+                </button>
+              )}
               <a
                 href="/reintegros"
                 target="_blank"
@@ -167,6 +212,7 @@ export default function ReintegrosView({
           <Filtro label="Estado">
             <select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)} className="tail-select-control">
               <option value="todos">Todos los estados</option>
+              <option value={NUEVAS}>Nuevas</option>
               {ESTADOS.map((e) => (
                 <option key={e.value} value={e.value}>
                   {e.label}
@@ -176,7 +222,7 @@ export default function ReintegrosView({
           </Filtro>
 
           <Filtro label="Sede">
-            <FiltroSede user={user} sedes={sedes} value={filtroSede} onChange={setFiltroSede} />
+            <FiltroSede user={user} permiso="LISTAR_REINTEGROS" sedes={sedes} value={filtroSede} onChange={setFiltroSede} />
           </Filtro>
 
           <Filtro label="Responsable">
@@ -195,7 +241,7 @@ export default function ReintegrosView({
 
       <div className="tail-table-card">
         <div className="tail-table-wrapper">
-          <table className="tail-modern-table">
+          <table className="tail-modern-table tail-bandeja">
             <thead>
               <tr>
                 <th>Radicado</th>
@@ -203,29 +249,48 @@ export default function ReintegrosView({
                 <th>Solicitante</th>
                 <th>Factura / servicio</th>
                 <th>Cuenta destino</th>
-                <th>Sede y responsable</th>
+                <th>Sede</th>
+                <th>Responsable</th>
                 <th>Estado</th>
-                <th style={{ textAlign: 'right' }}>Acciones</th>
+                <th>Semáforo</th>
+                <th>Acciones</th>
               </tr>
             </thead>
             <tbody className={cargando ? 'tail-loading-fade' : ''}>
               {error ? (
-                <EmptyRow colSpan={8}>
+                <EmptyRow colSpan={10}>
                   <span className="tail-text-danger">{error}</span>
                 </EmptyRow>
               ) : cargando && datos.content.length === 0 ? (
-                <EmptyRow colSpan={8}>Cargando solicitudes…</EmptyRow>
+                <FilasCargando columnas={10} texto="Cargando solicitudes…" />
               ) : datos.content.length === 0 ? (
-                <EmptyRow colSpan={8}>No se encontraron solicitudes de reintegro con los criterios seleccionados.</EmptyRow>
+                <EmptyRow colSpan={10}>No se encontraron solicitudes de reintegro con los criterios seleccionados.</EmptyRow>
               ) : (
                 datos.content.map((item) => {
                   const estado = normalizarEstado(item.estado);
+                  const permitidos = estadosPermitidos(user, 'REINTEGROS', item.sede).filter((e) => e !== estado);
                   return (
                     <tr key={item.id}>
                       <td>
-                        <button type="button" className="tail-radicado-pill" onClick={() => onVerDetalle(item)} title="Ver solicitud">
+                        <button
+                          type="button"
+                          className="tail-radicado-pill"
+                          disabled={!puedeEn(user, 'DETALLE_REINTEGROS', item.sede)}
+                          onClick={() => onVerDetalle(item)}
+                          title="Ver solicitud"
+                        >
                           {item.consecutivo}
                         </button>
+                        {item.consecutivoRespuesta && (
+                          <div className="tail-cell-sub" title="Consecutivo de la respuesta">
+                            Resp. {item.consecutivoRespuesta}
+                          </div>
+                        )}
+                        {item.origen === 'MANUAL' && (
+                          <div className="tail-cell-sub" title={`Radicada por ${item.radicadoPorNombre}`}>
+                            Radicación manual
+                          </div>
+                        )}
                       </td>
                       <td className="tail-cell-muted">{formatearFecha(item.fechaRadicacion)}</td>
                       <td>
@@ -245,39 +310,44 @@ export default function ReintegrosView({
                         </div>
                       </td>
                       <td>
-                        <div className="tail-cell-stack">
-                          <SelectorSede
-                            user={user}
-                            sedes={sedes}
-                            value={item.sede}
-                            onChange={(v) => asignarSedeFila(item, v)}
-                            disabled={guardandoId === item.id || !puedeGestionar}
-                            title={!puedeGestionar ? 'Su rol no tiene permiso para gestionar reintegros' : undefined}
-                            ariaLabel={`Sede de ${item.consecutivo}`}
-                          />
-                          <select
-                            value={item.responsableAsignado || SIN_ASIGNAR}
-                            onChange={(e) => asignar(item, e.target.value)}
-                            className="tail-select-control tail-select-sm"
-                            disabled={guardandoId === item.id || !puedeGestionar}
-                            title={!puedeGestionar ? 'Su rol no tiene permiso para gestionar reintegros' : undefined}
-                            aria-label={`Responsable de ${item.consecutivo}`}
-                          >
-                            <option value={SIN_ASIGNAR}>{SIN_ASIGNAR}</option>
-                            {responsables.map((r) => (
-                              <option key={r.id} value={r.nombre}>
-                                {r.nombre}
+                        <SelectorSede
+                          user={user}
+                          permiso="SEDE_REINTEGROS"
+                          sedes={sedes}
+                          value={item.sede}
+                          onChange={(v) => asignarSedeFila(item, v)}
+                          disabled={guardandoId === item.id || !puedeEn(user, 'SEDE_REINTEGROS', item.sede)}
+                          title={!puedeEn(user, 'SEDE_REINTEGROS', item.sede) ? 'Su rol no tiene permiso para asignar la sede' : undefined}
+                          ariaLabel={`Sede de ${item.consecutivo}`}
+                        />
+                      </td>
+                      <td>
+                        <select
+                          value={item.responsableAsignado || SIN_ASIGNAR}
+                          onChange={(e) => asignar(item, e.target.value)}
+                          className="tail-select-control tail-select-sm"
+                          disabled={guardandoId === item.id || !puedeEn(user, 'RESPONSABLE_REINTEGROS', item.sede)}
+                          title={
+                            !puedeEn(user, 'RESPONSABLE_REINTEGROS', item.sede)
+                              ? 'Su rol no tiene permiso para asignar responsables'
+                              : item.responsableAsignado || undefined
+                          }
+                          aria-label={`Responsable de ${item.consecutivo}`}
+                        >
+                          <option value={SIN_ASIGNAR}>{SIN_ASIGNAR}</option>
+                          {responsables.map((r) => (
+                            <option key={r.id} value={r.nombre}>
+                              {r.nombre}
+                            </option>
+                          ))}
+                          {item.responsableAsignado &&
+                            item.responsableAsignado !== SIN_ASIGNAR &&
+                            !responsables.some((r) => r.nombre === item.responsableAsignado) && (
+                              <option value={item.responsableAsignado} disabled>
+                                {item.responsableAsignado} (no registrado)
                               </option>
-                            ))}
-                            {item.responsableAsignado &&
-                              item.responsableAsignado !== SIN_ASIGNAR &&
-                              !responsables.some((r) => r.nombre === item.responsableAsignado) && (
-                                <option value={item.responsableAsignado} disabled>
-                                  {item.responsableAsignado} (no registrado)
-                                </option>
-                              )}
-                          </select>
-                        </div>
+                            )}
+                        </select>
                       </td>
                       <td>
                         {estado === 'solucionado' ? (
@@ -289,11 +359,11 @@ export default function ReintegrosView({
                             value={estado}
                             onChange={(e) => solicitarCambioEstado(item, e.target.value)}
                             className={`tail-estado-select ${estado.replace(' ', '-')}`}
-                            disabled={guardandoId === item.id || !puedeGestionar}
-                            title={!puedeGestionar ? 'Su rol no tiene permiso para gestionar reintegros' : undefined}
+                            disabled={guardandoId === item.id || !permitidos.length}
+                            title={!permitidos.length ? 'Su rol no tiene permiso para cambiar estados' : undefined}
                             aria-label={`Estado de ${item.consecutivo}`}
                           >
-                            {ESTADOS.map((e) => (
+                            {ESTADOS.filter((e) => e.value === estado || permitidos.includes(e.value)).map((e) => (
                               <option key={e.value} value={e.value}>
                                 {e.label}
                               </option>
@@ -301,23 +371,32 @@ export default function ReintegrosView({
                           </select>
                         )}
                       </td>
-                      <td style={{ textAlign: 'right' }}>
-                        <div className="tail-action-btn-group" style={{ justifyContent: 'flex-end' }}>
+                      <td>
+                        <div className="tail-celda-estado">
+                          <NuevaBadge solicitud={item} />
+                          <TiempoReintegroBadge reintegro={item} />
+                        </div>
+                      </td>
+                      <td>
+                        <div className="tail-action-btn-group">
                           <button
                             type="button"
                             onClick={() => onVerDetalle(item)}
+                            disabled={!puedeEn(user, 'DETALLE_REINTEGROS', item.sede)}
                             className="tail-icon-action-btn"
                             title="Ver solicitud y documentos"
                           >
                             <Icon name="eye" size={16} />
                           </button>
-                          <a
-                            href={`mailto:${item.pagadorCorreo}?subject=${encodeURIComponent(`Solicitud de reintegro ${item.consecutivo}`)}`}
-                            className="tail-icon-action-btn primary"
-                            title={`Escribir a ${item.pagadorCorreo}`}
-                          >
-                            <Icon name="mail" size={16} />
-                          </a>
+                          {puedeEn(user, 'ESCRIBIR_REINTEGROS', item.sede) && (
+                            <a
+                              href={`mailto:${item.pagadorCorreo}?subject=${encodeURIComponent(`Solicitud de reintegro ${item.consecutivo}`)}`}
+                              className="tail-icon-action-btn primary"
+                              title={`Escribir a ${item.pagadorCorreo}`}
+                            >
+                              <Icon name="mail" size={16} />
+                            </a>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -328,48 +407,24 @@ export default function ReintegrosView({
           </table>
         </div>
 
-        {datos.totalPages > 1 && (
-          <div className="tail-pagination">
-            <span>
-              Página {pagina + 1} de {datos.totalPages}
-            </span>
-            <div>
-              <button
-                type="button"
-                className="tail-icon-action-btn"
-                disabled={pagina === 0}
-                onClick={() => setPagina((p) => p - 1)}
-                aria-label="Página anterior"
-              >
-                <Icon name="chevronLeft" size={16} />
-              </button>
-              <button
-                type="button"
-                className="tail-icon-action-btn"
-                disabled={pagina + 1 >= datos.totalPages}
-                onClick={() => setPagina((p) => p + 1)}
-                aria-label="Página siguiente"
-              >
-                <Icon name="chevronRight" size={16} />
-              </button>
-            </div>
-          </div>
+        <Paginacion pagina={pagina} totalPaginas={datos.totalPages} total={datos.totalElements} onPagina={setPagina} />
+
+        {exportando && (
+          <ExportarConsolidadoModal modulo="reintegros" user={user} onNotificar={onNotificar} onClose={() => setExportando(false)} />
         )}
 
-        {confirmarSolucion && (
-          <ConfirmarModal
-            titulo="Marcar como solucionada"
-            confirmar="Sí, marcar como solucionada"
-            onCancelar={() => setConfirmarSolucion(null)}
-            onConfirmar={() => {
-              const item = confirmarSolucion;
-              setConfirmarSolucion(null);
-              cambiarEstado(item, 'solucionado');
+        {solucionando && (
+          <SolucionarReintegroModal
+            reintegro={solucionando}
+            user={user}
+            onClose={() => setSolucionando(null)}
+            onSolucionado={(act) => {
+              setSolucionando(null);
+              reemplazarFila(act);
+              onNotificar('exito', `${act.consecutivo}: solucionado. Consecutivo de respuesta: ${act.consecutivoRespuesta}.`);
+              onDatosCambiados?.();
             }}
-          >
-            La solicitud de reintegro <strong>{confirmarSolucion.consecutivo}</strong> quedará cerrada como <strong>Solucionada</strong> y
-            se avisará al solicitante por correo. Esta acción <strong>no se puede revertir</strong>.
-          </ConfirmarModal>
+          />
         )}
       </div>
     </>

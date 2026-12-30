@@ -1,9 +1,15 @@
 import React, { useEffect } from 'react';
-import { imprimirComprobante } from '../../../utils/imprimir';
+import BotonVistaPrevia from '../../common/BotonVistaPrevia';
+import { pdfPqrsf } from '../../../utils/documentos';
 import useBloquearScroll from '../../../hooks/useBloquearScroll';
 
-/** Confirmación de radicación con el número oficial y el comprobante imprimible (PDF). */
-export default function RadicacionExitosaModal({ radicacion: r, onNueva }) {
+/** Confirmación de radicación con el número oficial y el comprobante en PDF. */
+export default function RadicacionExitosaModal({
+  radicacion: r,
+  onNueva,
+  generarPdf = pdfPqrsf,
+  texto = 'Su requerimiento ha sido ingresado en el Sistema Oficial de Información y Atención al Usuario (SIAU) de IPS Clinical House.'
+}) {
   useBloquearScroll();
   // Cerrar con Escape
   useEffect(() => {
@@ -24,9 +30,7 @@ export default function RadicacionExitosaModal({ radicacion: r, onNueva }) {
         <h2 id="exito-titulo" className="success-title">
           ¡Solicitud Radicada Exitosamente!
         </h2>
-        <p className="success-text">
-          Su requerimiento ha sido ingresado en el Sistema Oficial de Información y Atención al Usuario (SIAU) de IPS Clinical House.
-        </p>
+        <p className="success-text">{texto}</p>
 
         <div className="consecutive-banner">
           <div className="consecutive-label">Número Oficial de Radicado:</div>
@@ -35,14 +39,14 @@ export default function RadicacionExitosaModal({ radicacion: r, onNueva }) {
         </div>
 
         <div className="success-actions">
-          <button
-            type="button"
+          <BotonVistaPrevia
+            tipo="pdf"
             className="btn-admin-header"
-            onClick={() => imprimirComprobante(r)}
-            title="Abre el comprobante para imprimir o guardar como PDF"
+            generar={() => generarPdf(r)}
+            title="Su solicitud en el formato institucional"
           >
-            Imprimir / Guardar PDF
-          </button>
+            Ver PDF
+          </BotonVistaPrevia>
           <button type="button" className="btn-submit btn-inline" onClick={onNueva}>
             Radicar Nueva Solicitud
           </button>

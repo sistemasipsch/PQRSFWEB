@@ -18,13 +18,15 @@ import {
   SECCIONES_DATOS_ENCUESTA,
   SERVICIOS,
   TEXTO_ACEPTACION_DATOS_ENCUESTA,
+  TEXTO_CONFIRMACION_DATOS_ENCUESTA,
   TITULO_ENCUESTA,
   TONO_OPCION,
   etiquetaOpcion,
   crearEncuestaInicial
 } from '../../constants/encuesta';
+import AutorizacionCiudadano from '../admin/radicacion/AutorizacionCiudadano';
 import { TIPOS_DOCUMENTO } from '../../constants/formulario';
-import { nombreValido, soloDigitos } from '../../utils/validacion';
+import { nombreValido, propsNombre, soloDigitos } from '../../utils/validacion';
 import { errorTelefonoAlEnviar } from '../../utils/telefono';
 import CampoTelefono from '../form/fields/CampoTelefono';
 import CampoSede from '../form/fields/CampoSede';
@@ -62,7 +64,8 @@ function PreguntaCalificacion({ numero, pregunta, valor, onSeleccionar }) {
   );
 }
 
-function EncuestaEnviadaModal({ onNueva }) {
+/** `registrada`: la encuesta guardada, cuando la registró un funcionario (radicación manual). */
+function EncuestaEnviadaModal({ onNueva, registrada = null }) {
   useBloquearScroll();
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onNueva();
@@ -78,10 +81,12 @@ function EncuestaEnviadaModal({ onNueva }) {
         </button>
         <div className="success-badge-icon">&#10003;</div>
         <h2 id="encuesta-ok" className="success-title">
-          ¡Gracias por responder la encuesta!
+          {registrada ? '¡Encuesta registrada!' : '¡Gracias por responder la encuesta!'}
         </h2>
         <p className="success-text">
-          Sus respuestas fueron registradas. Nos ayudan a mejorar la calidad de los servicios de salud de la IPS Clinical House.
+          {registrada
+            ? `Radicado: ${registrada.consecutivo} · Paciente: ${registrada.pacienteNombre} · Sede: ${registrada.sede}. Registrada por ${registrada.radicadoPorNombre}.`
+            : 'Sus respuestas fueron registradas. Nos ayudan a mejorar la calidad de los servicios de salud de la IPS Clinical House.'}
         </p>
         <div className="success-actions">
           <button type="button" className="btn-submit btn-inline" onClick={onNueva}>
@@ -96,41 +101,47 @@ function EncuestaEnviadaModal({ onNueva }) {
 /**
  * Formulario público de la Encuesta de satisfacción.
  * Flujo: autorización de datos → diligenciar → enviar → agradecimiento.
+ *
+ * `manual`: lo usa un funcionario en /gestion → Radicación manual (ver ReintegroForm).
  */
-export default function EncuestaForm() {
+export default function EncuestaForm({ manual = null }) {
   const [datos, setDatos] = useState(crearEncuestaInicial);
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [enviada, setEnviada] = useState(false);
   const [aceptoDatos, setAceptoDatos] = useState(false);
-  const [modalDatos, setModalDatos] = useState('aceptar'); // 'aceptar' | 'ver' | null
+  const [modalDatos, setModalDatos] = useState(manual ? null : 'aceptar'); // 'aceptar' | 'ver' | null
   // Modal informativo configurado en /gestion → Modales: se muestra antes de la autorización de datos
-  const anuncio = useModalFormulario('SATISFACCION');
+  const anuncio = useModalFormulario(manual ? null : 'SATISFACCION', datos.sede);
   const [noSoyRobot, setNoSoyRobot] = useState(false);
 
   const setCampo = useCallback((nombre, valor) => setDatos((d) => ({ ...d, [nombre]: valor })), []);
   const onChange = (e) => setCampo(e.target.name, e.target.value);
 
   // La sede va junto a la entidad; si la entidad es «Otros», baja a la siguiente fila para dar espacio a «¿Cuál entidad?»
-  const campoSede = (
+  // (en la radicación manual la sede se elige arriba, con los datos de quien radica)
+  const campoSede = manual ? null : (
     <CampoSede name="sede" label="¿En qué sede recibió la atención?" required datos={datos} onChange={onChange} />
   );
 
   const mostrarError = (mensaje) => {
+    if (manual) return manual.onError(mensaje);
     setError(mensaje);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   /** Mensaje de la primera regla incumplida, o null. */
   const validar = () => {
-    const d = datos;
+    const d = manual ? { ...datos, sede: manual.sede } : datos;
+    if (manual && !d.sede) return 'Seleccione la sede en la que recibió la atención.';
     if (!d.pacientePrimerApellido.trim()) return 'Ingrese el primer apellido del paciente.';
     if (!d.pacienteSegundoApellido.trim()) return 'Ingrese el segundo apellido del paciente.';
     if (!d.pacientePrimerNombre.trim()) return 'Ingrese el primer nombre del paciente.';
     const partes = [d.pacientePrimerApellido, d.pacienteSegundoApellido, d.pacientePrimerNombre, d.pacienteSegundoNombre];
     if (partes.some((p) => p.trim() && !nombreValido(p))) return 'Revise el nombre del paciente: solo se permiten letras.';
     if (!d.tipoDocumento) return 'Seleccione el tipo de documento de identidad.';
-    if (!RE_DOCUMENTO.test(d.documento)) return 'El documento de identidad solo puede contener números, sin puntos ni letras (entre 3 y 15 dígitos).';
+    if (!RE_DOCUMENTO.test(d.documento))
+      return 'El documento de identidad solo puede contener números, sin puntos ni letras (entre 3 y 15 dígitos).';
     if (!d.telefono) return 'Ingrese el teléfono de contacto.';
     const telefonoMal = errorTelefonoAlEnviar(d.telefono, 'Teléfono de contacto', { indicativo: d.paisTel });
     if (telefonoMal) return telefonoMal;
@@ -142,7 +153,7 @@ export default function EncuestaForm() {
     const sinResponder = PREGUNTAS_CALIFICACION.find((p) => p.requerido && !d[p.campo]);
     if (sinResponder) return `Responda la pregunta: ${sinResponder.texto}`;
     if (!d.servicioMejorar.trim()) return 'Indique qué servicio le gustaría que mejoremos y por qué.';
-    if (!noSoyRobot) return 'Marque la casilla «No soy un robot» para enviar la encuesta.';
+    if (!manual && !noSoyRobot) return 'Marque la casilla «No soy un robot» para enviar la encuesta.';
     return null;
   };
 
@@ -154,14 +165,26 @@ export default function EncuestaForm() {
 
     setEnviando(true);
     setError('');
+    manual?.onError('');
     try {
       const { entidadOtra, paisTel, ...resto } = datos;
       const payload = Object.fromEntries(Object.entries(resto).map(([k, v]) => [k, (v || '').trim()]));
       // El teléfono viaja con el indicativo elegido con la bandera: "+57 3001234567"
       payload.telefono = `${paisTel || '+57'} ${payload.telefono}`;
       if (payload.entidad === ENTIDAD_OTRA) payload.entidad = `${ENTIDAD_OTRA}: ${entidadOtra.trim()}`;
-      await api.enviarEncuesta({ ...payload, aceptaTratamientoDatos: true, noSoyRobot });
-      setEnviada(true);
+      if (manual) {
+        const registrada = await api.registrarEncuestaManual({
+          ...payload,
+          sede: manual.sede,
+          serie: manual.serie,
+          aceptaTratamientoDatos: true
+        });
+        setEnviada(registrada);
+        manual.onRadicada(registrada);
+      } else {
+        await api.enviarEncuesta({ ...payload, aceptaTratamientoDatos: true, noSoyRobot });
+        setEnviada(true);
+      }
     } catch (err) {
       mostrarError(err.message || 'Ocurrió un error al enviar la encuesta.');
     } finally {
@@ -178,23 +201,28 @@ export default function EncuestaForm() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const Marco = manual ? 'div' : 'main';
   return (
-    <main className="main-wrapper">
-      <div className="form-container">
-        <section className="intro-section encuesta-intro">
-          <h1 className="main-title">{TITULO_ENCUESTA}</h1>
-          <div className="intro-content">
-            <p>{INTRO_ENCUESTA}</p>
-            <p>
-              <strong>{AVISO_ENCUESTA}</strong>
-            </p>
-          </div>
-          <div className="star-divider">
-            <span className="star-icon">★</span>
-          </div>
-        </section>
+    <Marco className={manual ? undefined : 'main-wrapper'}>
+      <div className={manual ? undefined : 'form-container'}>
+        {!manual && (
+          <section className="intro-section encuesta-intro">
+            <h1 className="main-title">{TITULO_ENCUESTA}</h1>
+            <div className="intro-content">
+              <p>{INTRO_ENCUESTA}</p>
+              <p>
+                <strong>{AVISO_ENCUESTA}</strong>
+              </p>
+            </div>
+            <div className="star-divider">
+              <span className="star-icon">★</span>
+            </div>
+          </section>
+        )}
 
-        {aceptoDatos ? (
+        {manual ? (
+          <AutorizacionCiudadano autorizado={aceptoDatos} onAbrir={setModalDatos} />
+        ) : aceptoDatos ? (
           <div className="datos-estado ok">
             <span>✓ Usted autorizó el tratamiento de sus datos personales.</span>
             <button type="button" className="datos-link" onClick={() => setModalDatos('ver')}>
@@ -221,7 +249,7 @@ export default function EncuestaForm() {
         <form className={`pqrs-form ${aceptoDatos ? '' : 'form-bloqueado'}`} onSubmit={enviar} noValidate aria-disabled={!aceptoDatos}>
           <fieldset className="form-fieldset-reset" disabled={!aceptoDatos}>
             {/* 1. Datos de quien diligencia la encuesta */}
-            <section className="form-card-block">
+            <section className="form-card-block seccion-encuesta">
               <div className="form-section-header">
                 <div className="section-title-wrap">
                   <h2 className="section-title">1. Datos del paciente</h2>
@@ -264,7 +292,7 @@ export default function EncuestaForm() {
             </section>
 
             {/* 2. Entidad y atención recibida */}
-            <section className="form-card-block">
+            <section className="form-card-block seccion-encuesta">
               <div className="form-section-header">
                 <div className="section-title-wrap">
                   <h2 className="section-title">2. Información de la atención</h2>
@@ -272,7 +300,7 @@ export default function EncuestaForm() {
                 </div>
               </div>
               <fieldset className="form-fieldset">
-                <div className="form-row grid-2">
+                <div className={`form-row ${manual && datos.entidad !== ENTIDAD_OTRA ? 'single-field-row' : 'grid-2'}`}>
                   <SelectField
                     name="entidad"
                     label="Entidad a la que pertenece o si es servicio particular"
@@ -296,7 +324,7 @@ export default function EncuestaForm() {
                     campoSede
                   )}
                 </div>
-                {datos.entidad === ENTIDAD_OTRA && <div className="form-row grid-2">{campoSede}</div>}
+                {campoSede && datos.entidad === ENTIDAD_OTRA && <div className="form-row grid-2">{campoSede}</div>}
                 <div className="form-row grid-2">
                   <SelectField
                     name="servicio"
@@ -313,7 +341,7 @@ export default function EncuestaForm() {
                       id="profesional"
                       name="profesional"
                       value={datos.profesional}
-                      onChange={onChange}
+                      {...propsNombre((v) => setCampo('profesional', v))}
                       maxLength={200}
                       placeholder="Nombre del profesional"
                     />
@@ -336,53 +364,57 @@ export default function EncuestaForm() {
                 ))}
               </div>
 
-              <div className="form-row single-field-row">
-                <div className="form-group full-width">
-                  <label htmlFor="servicioMejorar">
-                    {PREGUNTA_MEJORAR} <span className="required">*</span>
-                  </label>
-                  <textarea
-                    id="servicioMejorar"
-                    className="encuesta-textarea"
-                    name="servicioMejorar"
-                    rows="3"
-                    value={datos.servicioMejorar}
-                    onChange={onChange}
-                    maxLength={3000}
-                  />
+              <div className="encuesta-abiertas">
+                <div className="form-row single-field-row">
+                  <div className="form-group full-width">
+                    <label htmlFor="servicioMejorar">
+                      {PREGUNTA_MEJORAR} <span className="required">*</span>
+                    </label>
+                    <textarea
+                      id="servicioMejorar"
+                      className="encuesta-textarea"
+                      name="servicioMejorar"
+                      rows="3"
+                      value={datos.servicioMejorar}
+                      onChange={onChange}
+                      maxLength={3000}
+                    />
+                  </div>
+                </div>
+
+                <div className="form-row single-field-row">
+                  <div className="form-group full-width">
+                    <label htmlFor="expectativas">{PREGUNTA_EXPECTATIVAS}</label>
+                    <textarea
+                      id="expectativas"
+                      className="encuesta-textarea"
+                      name="expectativas"
+                      rows="3"
+                      value={datos.expectativas}
+                      onChange={onChange}
+                      maxLength={3000}
+                    />
+                  </div>
                 </div>
               </div>
 
-              <div className="form-row single-field-row">
-                <div className="form-group full-width">
-                  <label htmlFor="expectativas">{PREGUNTA_EXPECTATIVAS}</label>
-                  <textarea
-                    id="expectativas"
-                    className="encuesta-textarea"
-                    name="expectativas"
-                    rows="3"
-                    value={datos.expectativas}
-                    onChange={onChange}
-                    maxLength={3000}
-                  />
-                </div>
-              </div>
-
-              <label className={`robot-check ${noSoyRobot ? 'on' : ''}`}>
-                <input type="checkbox" checked={noSoyRobot} onChange={(e) => setNoSoyRobot(e.target.checked)} />
-                <span>
-                  No soy un robot <span className="required">*</span>
-                </span>
-              </label>
+              {!manual && (
+                <label className={`robot-check ${noSoyRobot ? 'on' : ''}`}>
+                  <input type="checkbox" checked={noSoyRobot} onChange={(e) => setNoSoyRobot(e.target.checked)} />
+                  <span>
+                    No soy un robot <span className="required">*</span>
+                  </span>
+                </label>
+              )}
 
               <div className="submit-action-row">
                 <button
                   type="submit"
                   className="btn-submit"
-                  disabled={enviando || !noSoyRobot}
-                  title={noSoyRobot ? undefined : 'Marque la casilla «No soy un robot» para enviar'}
+                  disabled={enviando || (!manual && !noSoyRobot)}
+                  title={manual || noSoyRobot ? undefined : 'Marque la casilla «No soy un robot» para enviar'}
                 >
-                  {enviando ? 'Enviando…' : 'ENVIAR'}
+                  {enviando ? 'Enviando…' : manual ? 'Registrar encuesta' : 'ENVIAR'}
                 </button>
               </div>
             </section>
@@ -399,8 +431,11 @@ export default function EncuestaForm() {
           aceptado={aceptoDatos}
           soloLectura={modalDatos === 'ver'}
           secciones={SECCIONES_DATOS_ENCUESTA}
-          textoAceptacion={TEXTO_ACEPTACION_DATOS_ENCUESTA}
-          subtitulo="Lea esta información antes de diligenciar la encuesta."
+          textoAceptacion={manual ? TEXTO_CONFIRMACION_DATOS_ENCUESTA : TEXTO_ACEPTACION_DATOS_ENCUESTA}
+          subtitulo={
+            manual ? 'Infórmela al paciente antes de registrar la encuesta.' : 'Lea esta información antes de diligenciar la encuesta.'
+          }
+          {...(manual && { textoRechazar: 'Cancelar', textoAceptar: 'Confirmar y continuar' })}
           onAceptar={() => {
             setAceptoDatos(true);
             setModalDatos(null);
@@ -413,7 +448,7 @@ export default function EncuestaForm() {
         />
       )}
 
-      {enviada && <EncuestaEnviadaModal onNueva={nuevaEncuesta} />}
-    </main>
+      {enviada && <EncuestaEnviadaModal onNueva={manual ? manual.onNueva : nuevaEncuesta} registrada={manual ? enviada : null} />}
+    </Marco>
   );
 }

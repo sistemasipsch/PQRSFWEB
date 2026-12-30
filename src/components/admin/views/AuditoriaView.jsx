@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Icon from '../common/Icon';
+import Paginacion from '../common/Paginacion';
+import usePaginado from '../../../hooks/usePaginado';
+import { traerTodo } from '../../../utils/paginas';
 import SearchBar from '../layout/SearchBar';
 import { BarraFiltros, Filtro } from '../common/Filtros';
-import { EmptyRow } from '../common/Field';
+import { EmptyRow, FilasCargando } from '../common/Field';
 import { api } from '../../../services/api';
 import { formatearFecha, formatearFechaHora } from '../../../utils/format';
 import DetalleAuditoria from '../common/DetalleAuditoria';
-
-const TAMANO = 100;
 
 const claseAccion = (accion = '') => {
   if (accion.includes('FALLIDO') || accion.includes('RECHAZADA') || accion.includes('ELIMINACION')) return 'danger';
@@ -38,8 +39,7 @@ export default function AuditoriaView() {
   const [fechaConsulta, setFechaConsulta] = useState(''); // '' = hoy
   const [hoy, setHoy] = useState(hoyISO);
   const [selector, setSelector] = useState(false);
-  const [pagina, setPagina] = useState(0);
-  const [datos, setDatos] = useState({ content: [], totalPages: 1, totalElements: 0 });
+  const [eventos, setEventos] = useState([]); // todos los del día, para que la búsqueda y los filtros los cubran completos
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState('');
   const [accion, setAccion] = useState('TODAS');
@@ -54,41 +54,34 @@ export default function AuditoriaView() {
     return () => clearTimeout(t);
   }, [hoy]);
 
-  useEffect(() => setPagina(0), [dia]);
-
   const cargar = useCallback(async () => {
     setCargando(true);
     setError('');
     try {
-      const data = await api.obtenerAuditoria(dia, pagina, TAMANO);
-      const content = Array.isArray(data) ? data : data?.content || [];
-      setDatos({
-        content,
-        totalPages: Array.isArray(data) ? 1 : data?.totalPages || 1,
-        totalElements: Array.isArray(data) ? data.length : (data?.totalElements ?? content.length)
-      });
+      setEventos(await traerTodo((page, size) => api.obtenerAuditoria(dia, page, size)));
     } catch (e) {
       setError(e.message);
-      setDatos({ content: [], totalPages: 1, totalElements: 0 });
+      setEventos([]);
     } finally {
       setCargando(false);
     }
-  }, [dia, pagina]);
+  }, [dia]);
 
   useEffect(() => {
     cargar();
   }, [cargar]);
 
-  const acciones = useMemo(() => [...new Set(datos.content.map((a) => a.accion).filter(Boolean))].sort(), [datos.content]);
+  const acciones = useMemo(() => [...new Set(eventos.map((a) => a.accion).filter(Boolean))].sort(), [eventos]);
 
   const filas = useMemo(() => {
     const q = texto.trim().toLowerCase();
-    return datos.content.filter((a) => {
+    return eventos.filter((a) => {
       if (accion !== 'TODAS' && a.accion !== accion) return false;
       if (!q) return true;
       return [a.accion, a.entidad, a.entidadId, a.usuario, a.detalles].some((v) => (v || '').toLowerCase().includes(q));
     });
-  }, [datos.content, accion, texto]);
+  }, [eventos, accion, texto]);
+  const paginado = usePaginado(filas, `${dia}|${accion}|${texto}`);
 
   const etiquetaDia = formatearFecha(`${dia}T12:00:00`, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -146,7 +139,7 @@ export default function AuditoriaView() {
           acciones={
             <>
               <span>
-                <strong>{datos.totalElements}</strong> evento{datos.totalElements === 1 ? '' : 's'} {viendoHoy ? 'hoy' : 'ese día'}
+                <strong>{eventos.length}</strong> evento{eventos.length === 1 ? '' : 's'} {viendoHoy ? 'hoy' : 'ese día'}
               </span>
               <button type="button" className="tail-icon-action-btn" onClick={cargar} title="Recargar">
                 <Icon name="refresh" size={16} />
@@ -186,18 +179,18 @@ export default function AuditoriaView() {
                 <EmptyRow colSpan={5}>
                   <span className="tail-text-danger">{error}</span>
                 </EmptyRow>
-              ) : cargando && !datos.content.length ? (
-                <EmptyRow colSpan={5}>Cargando bitácora…</EmptyRow>
+              ) : cargando && !eventos.length ? (
+                <FilasCargando columnas={5} texto="Cargando bitácora…" />
               ) : !filas.length ? (
                 <EmptyRow colSpan={5}>
-                  {datos.content.length
+                  {eventos.length
                     ? 'No hay eventos con los criterios seleccionados.'
                     : viendoHoy
                       ? 'Aún no hay eventos registrados hoy.'
                       : 'No hubo eventos ese día.'}
                 </EmptyRow>
               ) : (
-                filas.map((a) => (
+                paginado.visibles.map((a) => (
                   <tr key={a.id}>
                     <td>
                       <span className={`tail-audit-pill ${claseAccion(a.accion)}`}>
@@ -222,33 +215,7 @@ export default function AuditoriaView() {
           </table>
         </div>
 
-        {datos.totalPages > 1 && (
-          <div className="tail-pagination">
-            <span>
-              Página {pagina + 1} de {datos.totalPages}
-            </span>
-            <div>
-              <button
-                type="button"
-                className="tail-icon-action-btn"
-                disabled={pagina === 0}
-                onClick={() => setPagina((p) => p - 1)}
-                aria-label="Página anterior"
-              >
-                <Icon name="chevronLeft" size={16} />
-              </button>
-              <button
-                type="button"
-                className="tail-icon-action-btn"
-                disabled={pagina + 1 >= datos.totalPages}
-                onClick={() => setPagina((p) => p + 1)}
-                aria-label="Página siguiente"
-              >
-                <Icon name="chevronRight" size={16} />
-              </button>
-            </div>
-          </div>
-        )}
+        <Paginacion {...paginado.props} />
       </div>
     </>
   );

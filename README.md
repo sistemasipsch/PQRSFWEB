@@ -26,7 +26,7 @@ Sistema de recepción y gestión de **Peticiones, Quejas, Reclamos, Sugerencias,
 2. **Panel Administrativo SIAU:**
    - **Gestión de PQRSF:** Bandeja con semáforo SLA de 3 niveles, filtros por estado, área, responsable y buscador en tiempo real.
    - **Trazabilidad y Respuestas:** Cambio de estado, asignación de responsable, respuestas por correo electrónico y generación de mensajes para WhatsApp.
-   - **Reportes y Analytics:** Indicadores de oportunidad, cumplimiento de SLA y distribución por áreas con gráficos interactivos y exportación en CSV.
+   - **Reportes y Analytics:** Indicadores de oportunidad, cumplimiento de SLA y distribución por áreas con gráficos interactivos y exportación en Excel (con gráficas) y CSV.
    - **Módulo de Usuarios:** Gestión de funcionarios (crear, editar, activar/desactivar, restablecer contraseña y eliminar), protegido por doble factor de acceso de Super Administrador.
    - **Configuración:** Administración de tiempos SLA, áreas institucionales, cargos y matriz de permisos por rol.
    - **Auditoría:** Registro de eventos del sistema consultable por fecha.

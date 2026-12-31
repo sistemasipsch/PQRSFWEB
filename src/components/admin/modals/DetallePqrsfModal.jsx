@@ -6,6 +6,7 @@ import BotonVistaPrevia from '../../common/BotonVistaPrevia';
 import FilePreviewModal from './FilePreviewModal';
 import CompletarDatosModal from './CompletarDatosModal';
 import SolucionTab from '../common/SolucionTab';
+import ReenviarCorreo, { AvisoReenvio } from '../common/ReenviarCorreo';
 import { api } from '../../../services/api';
 import { SelectorSede } from '../common/Sedes';
 import { MEDIOS_RESPUESTA, estadoLabel, normalizarEstado } from '../../../constants/pqrsf';
@@ -33,6 +34,7 @@ export default function DetallePqrsfModal({ pqrsf: inicial, user, onClose, onRes
   const [sedes, setSedes] = useState([]);
   const [guardandoArea, setGuardandoArea] = useState(false);
   const [errorArea, setErrorArea] = useState('');
+  const [aviso, setAviso] = useState(null);
 
   // Refrescar con el detalle completo (registra la consulta en auditoría)
   useEffect(() => {
@@ -144,6 +146,9 @@ export default function DetallePqrsfModal({ pqrsf: inicial, user, onClose, onRes
                 <Icon name="eye" size={16} /> Excel
               </BotonVistaPrevia>
             )}
+            {puedeEn(user, 'DESCARGAR_ADJUNTOS_PQRSF', p.sede) && (
+              <ReenviarCorreo modulo="pqrsf" solicitud={p} recargar={api.obtenerDetallePqrsf} onRecargada={setP} onAviso={setAviso} />
+            )}
             {puedeEn(user, 'RESPONDER_CORREO', p.sede) && (
               <button type="button" className="tail-btn-primary" onClick={() => onResponder(p)}>
                 <Icon name="mail" size={16} /> Responder por correo
@@ -152,6 +157,7 @@ export default function DetallePqrsfModal({ pqrsf: inicial, user, onClose, onRes
           </>
         }
       >
+        <AvisoReenvio aviso={aviso} />
         <div className="tail-detail-sla">
           <RiesgoBadge pqrsf={p} />
           <SlaBadge pqrsf={p} />

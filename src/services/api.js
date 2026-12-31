@@ -198,6 +198,10 @@ export const api = {
   registrarDescargaReintegro: (id, formato) =>
     request(`/reintegros/${id}/descargas`, { method: 'POST', body: { formato }, fallbackError: 'No se pudo registrar la descarga' }),
 
+  /** Repite completa la notificación de la radicación, con los archivos (modulo: 'pqrsf' | 'reintegros'). Devuelve { message }. */
+  reenviarAviso: (modulo, id) =>
+    request(`/${modulo}/${id}/reenvio-aviso`, { method: 'POST', fallbackError: 'No se pudo reenviar la notificación' }),
+
   obtenerDetalleReintegro: (id) => request(`/reintegros/${id}`, { fallbackError: 'Error al cargar la solicitud de reintegro' }),
 
   /** Cómo se solucionó una solicitud (modulo: 'pqrsf' | 'reintegros' | 'tutelas'). */

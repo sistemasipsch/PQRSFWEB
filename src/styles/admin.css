@@ -1758,6 +1758,64 @@ button.tail-radicado-pill:hover {
   margin-top: 2px;
 }
 
+/* ---------- Reenviar la notificación de la radicación ---------- */
+.tail-reenvio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.tail-reenvio-icono {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--tail-primary-soft);
+  color: var(--tail-primary);
+}
+.tail-reenvio-texto {
+  margin: 14px 0 8px;
+  font-size: 15px;
+  color: var(--tail-text-body);
+}
+.tail-reenvio-radicado {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--tail-black);
+  overflow-wrap: anywhere;
+}
+.tail-reenvio-lista {
+  box-sizing: border-box;
+  list-style: none;
+  width: 100%;
+  margin: 18px 0 0;
+  padding: 14px 16px;
+  display: grid;
+  gap: 10px;
+  border: 1px solid var(--tail-stroke);
+  border-radius: 12px;
+  background: var(--tail-bg-body);
+  font-size: 14px;
+  color: var(--tail-text-body);
+}
+.tail-reenvio-lista li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.tail-reenvio-lista svg {
+  flex-shrink: 0;
+  color: var(--tail-primary);
+}
+.tail-reenvio .tail-alert {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 14px 0 0;
+  text-align: left;
+}
+
 /* ---------- Modales ---------- */
 .tail-modal-overlay {
   position: fixed;

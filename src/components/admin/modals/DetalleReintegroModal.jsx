@@ -5,6 +5,7 @@ import { EstadoBadge } from '../common/Badges';
 import BotonVistaPrevia from '../../common/BotonVistaPrevia';
 import FilePreviewModal from './FilePreviewModal';
 import SolucionTab from '../common/SolucionTab';
+import ReenviarCorreo, { AvisoReenvio } from '../common/ReenviarCorreo';
 import { api } from '../../../services/api';
 import { puedeEn } from '../../../utils/permisos';
 import { estadoLabel, normalizarEstado } from '../../../constants/pqrsf';
@@ -31,6 +32,7 @@ export default function DetalleReintegroModal({ user, reintegro: inicial, onClos
   const [adjunto, setAdjunto] = useState(null);
   const [error, setError] = useState('');
   const [cargado, setCargado] = useState(false);
+  const [aviso, setAviso] = useState(null);
 
   useEffect(() => {
     let vivo = true;
@@ -102,6 +104,15 @@ export default function DetalleReintegroModal({ user, reintegro: inicial, onClos
                 <Icon name="eye" size={16} /> Excel
               </BotonVistaPrevia>
             )}
+            {puedeEn(user, 'DESCARGAR_ADJUNTOS_REINTEGROS', r.sede) && (
+              <ReenviarCorreo
+                modulo="reintegros"
+                solicitud={r}
+                recargar={api.obtenerDetalleReintegro}
+                onRecargada={setR}
+                onAviso={setAviso}
+              />
+            )}
             {puedeEn(user, 'ESCRIBIR_REINTEGROS', r.sede) && (
               <a
                 className="tail-btn-primary"
@@ -114,6 +125,7 @@ export default function DetalleReintegroModal({ user, reintegro: inicial, onClos
         }
       >
         {error && <div className="tail-detail-inline-error">{error}</div>}
+        <AvisoReenvio aviso={aviso} />
         {normalizarEstado(r.estado) === 'solucionado' && (
           <div className="tail-closed-banner">
             <Icon name="lock" size={16} />

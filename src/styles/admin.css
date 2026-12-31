@@ -1816,6 +1816,56 @@ button.tail-radicado-pill:hover {
   text-align: left;
 }
 
+.tail-reenvio-aviso {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 24px;
+  padding: 12px 14px;
+  border: 1px solid #bbf7d0;
+  border-radius: 12px;
+  background: var(--tail-success-soft);
+  color: var(--tail-success-text);
+}
+.tail-reenvio-aviso.incompleto {
+  border-color: #fde68a;
+  background: var(--tail-warning-soft);
+  color: var(--tail-warning-text);
+}
+.tail-reenvio-aviso-icono {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #ffffff;
+}
+.tail-reenvio-aviso-texto {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  font-size: 13.5px;
+  overflow-wrap: anywhere;
+}
+.tail-reenvio-aviso-texto strong {
+  font-size: 14.5px;
+}
+.tail-reenvio-aviso-texto span {
+  color: var(--tail-text-body);
+}
+.tail-reenvio-aviso button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  padding: 6px;
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
 /* ---------- Modales ---------- */
 .tail-modal-overlay {
   position: fixed;

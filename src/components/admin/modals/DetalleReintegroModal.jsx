@@ -125,7 +125,7 @@ export default function DetalleReintegroModal({ user, reintegro: inicial, onClos
         }
       >
         {error && <div className="tail-detail-inline-error">{error}</div>}
-        <AvisoReenvio aviso={aviso} />
+        <AvisoReenvio aviso={aviso} onCerrar={() => setAviso(null)} />
         {normalizarEstado(r.estado) === 'solucionado' && (
           <div className="tail-closed-banner">
             <Icon name="lock" size={16} />

@@ -157,7 +157,7 @@ export default function DetallePqrsfModal({ pqrsf: inicial, user, onClose, onRes
           </>
         }
       >
-        <AvisoReenvio aviso={aviso} />
+        <AvisoReenvio aviso={aviso} onCerrar={() => setAviso(null)} />
         <div className="tail-detail-sla">
           <RiesgoBadge pqrsf={p} />
           <SlaBadge pqrsf={p} />

@@ -4,12 +4,32 @@ import Icon from './Icon';
 import Modal from './Modal';
 import { api } from '../../../services/api';
 
-/** Resultado del reenvío, para mostrarlo dentro del detalle. */
-export function AvisoReenvio({ aviso }) {
+/** Lo que dice el servidor («Correo reenviado a … con 2 archivos. No se pudieron incluir: …»), sin la dirección: esa queda en la trazabilidad. */
+const leerResultado = (mensaje = '') => ({
+  archivos: Number(mensaje.match(/ con (\d+) archivos?\./)?.[1] || 0),
+  faltantes: mensaje.match(/No se pudieron incluir: (.+)\.$/)?.[1] || ''
+});
+
+/** Resultado del reenvío, para mostrarlo dentro del detalle. aviso: { consecutivo, archivos, faltantes }. */
+export function AvisoReenvio({ aviso, onCerrar }) {
   if (!aviso) return null;
+  const { consecutivo, archivos, faltantes } = aviso;
   return (
-    <div className={`tail-alert ${aviso.tipo}`} role="status">
-      {aviso.texto}
+    <div className={`tail-reenvio-aviso ${faltantes ? 'incompleto' : ''}`} role="status">
+      <span className="tail-reenvio-aviso-icono">
+        <Icon name={faltantes ? 'alert' : 'check'} size={18} />
+      </span>
+      <div className="tail-reenvio-aviso-texto">
+        <strong>{faltantes ? 'Notificación reenviada, pero faltaron archivos' : 'Notificación reenviada'}</strong>
+        <span>
+          La radicación {consecutivo} se envió de nuevo
+          {archivos > 0 ? ` con ${archivos} ${archivos === 1 ? 'archivo adjunto' : 'archivos adjuntos'}.` : '.'}
+        </span>
+        {faltantes && <span>No se pudieron incluir: {faltantes}.</span>}
+      </div>
+      <button type="button" onClick={onCerrar} aria-label="Cerrar aviso">
+        <Icon name="x" size={16} />
+      </button>
     </div>
   );
 }
@@ -53,7 +73,7 @@ export default function ReenviarCorreo({ modulo, solicitud, recargar, onRecargad
     try {
       const { message } = await api.reenviarAviso(modulo, solicitud.id);
       setAbierto(false);
-      onAviso({ tipo: 'exito', texto: message });
+      onAviso({ consecutivo: solicitud.consecutivo, ...leerResultado(message) });
       // El correo ya salió: si falla la recarga, solo queda sin actualizar la trazabilidad en pantalla
       await recargar(solicitud.id).then(onRecargada, console.error);
     } catch (e) {

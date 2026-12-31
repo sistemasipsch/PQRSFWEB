@@ -7,9 +7,15 @@ import { useTiposTutela } from '../../../hooks/useTutelas';
 const PASOS = [
   [
     'Llega',
-    'El sistema lee el correo del juzgado y saca el tipo, el juzgado, el número del proceso, el accionante y el término.',
+    'El sistema lee el correo y sus adjuntos, y entiende si es una tutela, la envíe el juzgado u otra persona. Saca el tipo, el juzgado, el número del proceso, el accionante y el término.',
     'Sistema',
     'Nada. Si llegó en papel o por otro medio, use «Agregar tutela».'
+  ],
+  [
+    'Solo la mencionan',
+    'Si alguien dice que va a poner una tutela, pregunta cómo hacerlo o cita la ley, no es una tutela: se revisa como PQRSF.',
+    'Sistema',
+    'Nada. Si es una queja o un reclamo, aparece en Gestión de PQRSF.'
   ],
   [
     'Se radica sola',
